@@ -1,5 +1,12 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export function BrandLogo({ className = "" }: { className?: string }) {
-  return <Link href="/" aria-label="BDMR home" className={`inline-flex flex-col leading-none ${className}`}><span className="relative text-3xl font-black italic tracking-[-0.09em] text-white sm:text-4xl"><span className="absolute -top-1 left-2 h-2 w-20 -rotate-6 rounded-full bg-red-600 sm:w-24" /><span className="relative">BDMR</span><sup className="ml-1 align-top text-[8px] not-italic">®</sup></span><span className="mt-1 text-[8px] font-semibold tracking-[0.38em] text-white/85">CRICKET GEAR</span></Link>;
+  return (
+    <Link href="/" aria-label="BDMR home" className={"inline-flex shrink-0 items-center " + className}>
+      <span className="inline-flex size-14 items-center justify-center rounded-2xl p-1 shadow-sm sm:size-16">
+        <Image src="/logo/logo.webp" alt="BDMR Cricket Gear" width={1024} height={1024} priority className="size-full rounded-xl object-contain" />
+      </span>
+    </Link>
+  );
 }

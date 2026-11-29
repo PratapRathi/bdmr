@@ -1,12 +1,15 @@
 # BDMR Storefront Documentation
 
-This directory documents the frontend as it is built page by page.
+This directory is the developer handoff for the frontend. It explains the current route structure, feature modules, presentation data and the planned Zoho Commerce boundary.
 
 ## Current scope
 
-The current delivery is the responsive storefront homepage. It uses local presentation data and replaceable SVG placeholders; commerce integration is a later phase.
+The frontend includes a responsive landing page, About and Contact pages, category listings, individual product pages, a local preview cart, a local profile draft and the cricket journal. No commerce API, customer authentication or checkout is connected.
 
 ## Documentation map
 
-- `landing-page.md` — homepage sections, responsive behavior, data, and placeholder assets.
-- `architecture.md` — project structure and frontend conventions.
+- architecture.md — project layout, routing rules and shared UI conventions.
+- landing-page.md — homepage sections, navigation and responsive behavior.
+- blog.md — article data, routes, metadata and content editing.
+- product-cart-profile.md — product detail, local cart and profile modules.
+- commerce-integration.md — Zoho Commerce-compatible transport types and future adapter notes.
