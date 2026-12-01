@@ -14,9 +14,9 @@ export function ProfileMenu() {
   async function login() {
     setError("");
     try {
-      await signInWithShopify("/account");
+      await signInWithShopify("/");
     } catch {
-      setError("Sign-in is unavailable. Please try again later.");
+      setError("Something went wrong. Please try again later.");
     }
   }
 

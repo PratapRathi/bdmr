@@ -1,5 +1,5 @@
-import { StoreFooter } from "@/component/StoreFooter";
-import { StoreHeader } from "@/component/StoreHeader";
+import { StoreFooter } from "@/components/StoreFooter";
+import { StoreHeader } from "@/components/StoreHeader";
 import { blogPosts } from "@/modules/blog/data/blog-posts";
 import { BlogPostCard } from "@/modules/blog/ui/BlogPostCard";
 
