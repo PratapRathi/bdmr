@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { Menu, Search, UserRound } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import { storeCategories } from "@/lib/site-data";
-import { BrandLogo } from "@/component/BrandLogo";
+import { BrandLogo } from "@/components/BrandLogo";
 import { CartHeaderButton } from "@/modules/cart/ui/CartHeaderButton";
+import { ProfileMenu } from "@/modules/auth/ui/ProfileMenu";
 import { Input } from "@/components/ui/input";
 import {
   NavigationMenu,
@@ -16,17 +17,17 @@ import {
 export function StoreHeader() {
   return (
     <header className="relative z-40 border-b border-white/10 bg-[#07121d] text-white">
-      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-8 lg:h-[76px] lg:gap-5 lg:px-10">
+      <div className="mx-auto flex h-17 max-w-360 items-center justify-between gap-3 px-4 sm:px-8 lg:h-19 lg:gap-5 lg:px-10">
         <BrandLogo className="shrink-0" />
         <nav aria-label="Main navigation" className="hidden items-center gap-7 lg:flex">
           <NavigationMenu align="start" aria-label="Shop categories" className="flex-none">
             <NavigationMenuList className="gap-1">
               <NavigationMenuItem>
-                <NavigationMenuTrigger className="bg-transparent px-2.5 text-xs text-white hover:bg-white/10 hover:text-red-400 focus:bg-white/10 data-popup-open:bg-white/10 data-popup-open:text-red-400">
+                <NavigationMenuTrigger className="bg-transparent px-2.5 text-sm font-semibold text-white hover:bg-white/10 hover:text-red-400 focus:bg-white/10 data-popup-open:bg-white/10 data-popup-open:text-red-400">
                   Shop
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <div className="grid w-[min(900px,calc(100vw-2rem))] grid-cols-2 gap-x-8 gap-y-6 p-5 text-slate-900 sm:grid-cols-3 sm:p-6">
+                  <div className="grid w-[min(760px,calc(100vw-2rem))] grid-cols-2 gap-x-6 gap-y-5 p-5 text-slate-900 sm:grid-cols-3 sm:p-6">
                     {storeCategories.map((category) => (
                       <section key={category.slug}>
                         <NavigationMenuLink
@@ -53,17 +54,17 @@ export function StoreHeader() {
                 </NavigationMenuContent>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink render={<Link href="/about" />} className="px-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:text-red-400 focus:bg-white/10">
+                <NavigationMenuLink render={<Link href="/about" />} className="px-2.5 text-sm font-semibold text-white hover:bg-white/10 hover:text-red-400 focus:bg-white/10">
                   About Us
                 </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink render={<Link href="/contact" />} className="px-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:text-red-400 focus:bg-white/10">
+                <NavigationMenuLink render={<Link href="/contact" />} className="px-2.5 text-sm font-semibold text-white hover:bg-white/10 hover:text-red-400 focus:bg-white/10">
                   Contact Us
                 </NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuLink render={<Link href="/blog" />} className="px-2.5 text-xs font-semibold text-white hover:bg-white/10 hover:text-red-400 focus:bg-white/10">
+                <NavigationMenuLink render={<Link href="/blog" />} className="px-2.5 text-sm font-semibold text-white hover:bg-white/10 hover:text-red-400 focus:bg-white/10">
                   Blog
                 </NavigationMenuLink>
               </NavigationMenuItem>
@@ -76,7 +77,7 @@ export function StoreHeader() {
         </label>
         <div className="flex items-center gap-1 sm:gap-3">
           <button aria-label="Search" className="inline-flex size-10 items-center justify-center rounded-full hover:bg-white/10 md:hidden"><Search /></button>
-          <Link href="/account" aria-label="Account" className="inline-flex size-10 items-center justify-center rounded-full hover:bg-white/10"><UserRound size={20} /></Link>
+          <ProfileMenu />
           <CartHeaderButton />
         </div>
         <details className="group/shop-mobile relative lg:hidden">

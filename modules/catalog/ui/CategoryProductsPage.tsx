@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Phone } from "lucide-react";
 import { notFound } from "next/navigation";
-import { StoreHeader } from "@/component/StoreHeader";
-import { StoreFooter } from "@/component/StoreFooter";
+import { StoreHeader } from "@/components/StoreHeader";
+import { StoreFooter } from "@/components/StoreFooter";
 import { ProductCard } from "@/modules/dashboard/ui/ProductCard";
 import { companyDetails, storeCategories, storeProducts } from "@/lib/site-data";
 

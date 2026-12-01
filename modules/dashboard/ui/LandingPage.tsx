@@ -1,15 +1,16 @@
+import { StoreFooter } from "@/components/StoreFooter";
+import { StoreHeader } from "@/components/StoreHeader";
 import { CategorySection } from "@/modules/dashboard/ui/CategorySection";
 import { FeaturedProducts } from "@/modules/dashboard/ui/FeaturedProducts";
 import { HeroBanner } from "@/modules/dashboard/ui/HeroBanner";
 import { StoreAside } from "@/modules/dashboard/ui/StoreAside";
-import { StoreHeader } from "@/component/StoreHeader";
-import { StoreFooter } from "@/component/StoreFooter";
+
 
 export function LandingPage() {
   return (
     <div className="min-h-screen bg-[#0b1721] text-slate-950">
       <StoreHeader />
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-5 px-0 py-0 lg:px-6 lg:py-5">
+      <div className="mx-auto flex max-w-360 flex-col gap-5 px-0 py-0 lg:px-6 lg:py-5">
         <main className="min-w-0 overflow-hidden bg-white shadow-2xl lg:rounded-xl">
           <HeroBanner />
           <CategorySection />

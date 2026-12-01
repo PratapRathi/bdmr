@@ -1,5 +1,5 @@
-import { StoreHeader } from "@/component/StoreHeader";
-import { StoreFooter } from "@/component/StoreFooter";
+import { StoreHeader } from "@/components/StoreHeader";
+import { StoreFooter } from "@/components/StoreFooter";
 import { Card, CardContent } from "@/components/ui/card";
 import { ProfileEditor } from "@/modules/profile/ui/ProfileEditor";
 

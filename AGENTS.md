@@ -10,11 +10,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## BDMR project conventions
 
+- Before starting any task, read `/memory.md` for the current project context and working agreement.
+- Follow the existing project structure for all new code. If a task appears to require changing the structure or ownership boundaries, ask the user before making that change.
 - Keep `app/` for routing and route composition only. Implement feature code in `/modules`.
 - Each module owns its components, hooks, and related feature code. Put shared components in root `/component`.
+- Keep shared site data in `/lib/site-data.ts` and project documentation in `/docs`.
 - Prefer small reusable components.
 - Use Tailwind CSS. Write custom CSS only when essential.
 - Before creating a custom UI component, check the installed Shadcn components and reuse a relevant component when available.
-- This is a frontend-only phase. Store site-wide data in `/lib/site-data.ts`; defer commerce service integration until requested.
-- Read and update `/memory.md` before/after each implementation action. Keep docs in sync with the codebase.
+- Keep commerce integration decoupled from the storefront features; Shopify is the selected provider, with public storefront and protected customer API boundaries.
+- Update `/memory.md` after each implementation task/action and keep docs in sync with the codebase.
 - Do not restore the removed landing-page prototype unless the user asks.

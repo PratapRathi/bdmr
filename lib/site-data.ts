@@ -1,11 +1,11 @@
-import type { ZohoCommerceId } from "@/lib/commerce/schema";
+import type { CommerceRecordReference } from "@/lib/commerce/types";
 
 export type StoreCategory = {
   name: string;
   slug: string;
   image: string;
   subcategories: string[];
-  commerceId?: ZohoCommerceId;
+  commerceId?: CommerceRecordReference["categoryId"];
 };
 
 export const storeCategories: StoreCategory[] = [
@@ -57,9 +57,9 @@ export const storeCategories: StoreCategory[] = [
 export type StoreProduct = {
   id: string;
   commerceIds?: {
-    productId?: ZohoCommerceId;
-    variantId?: ZohoCommerceId;
-    categoryId?: ZohoCommerceId;
+    productId?: CommerceRecordReference["productId"];
+    variantId?: CommerceRecordReference["variantId"];
+    categoryId?: CommerceRecordReference["categoryId"];
   };
   name: string;
   subtitle: string;

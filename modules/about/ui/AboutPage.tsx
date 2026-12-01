@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Award, Factory, MapPin, UsersRound } from "lucide-react";
-import { StoreHeader } from "@/component/StoreHeader";
-import { StoreFooter } from "@/component/StoreFooter";
+import { StoreHeader } from "@/components/StoreHeader";
+import { StoreFooter } from "@/components/StoreFooter";
 import { companyDetails, storeCategories } from "@/lib/site-data";
 
 const facts = [

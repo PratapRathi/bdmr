@@ -1,26 +1,15 @@
-
-// These are placeholder key, update them as per need
-export const queryKeys = {
-  users: {
-    all: () => ['users'],
-    me: () => [...queryKeys.users.all(), 'getMe'],
-  },
-  vaults: {
-    all: () => ['vaults'],
-    byUser: () => [...queryKeys.vaults.all(), 'byUser'],
-  },
-  chats: {
-    all: () => ['chats'],
-    vault: (vaultId: string) => [...queryKeys.chats.all(), 'vault', vaultId],
-    byVault: (vaultId: string, query?: { status?: string; limit?: number; skip?: number }) => [
-      ...queryKeys.chats.vault(vaultId),
-      query,
-    ],
-    detail: (chatId: string) => [...queryKeys.chats.all(), 'detail', chatId],
-    messages: (chatId: string) => [...queryKeys.chats.detail(chatId), 'messages'],
-  },
-  yoki: {
-    all: () => ['yoki'],
-    byVault: (vaultId: string) => [...queryKeys.yoki.all(), 'vault', vaultId],
-  },
+export const commerceKeys = {
+  all: ["commerce"] as const,
+  products: () => [...commerceKeys.all, "products"] as const,
+  productList: (input: { first?: number; after?: string; query?: string } = {}) => [...commerceKeys.products(), input] as const,
+  product: (handle: string) => [...commerceKeys.products(), "detail", handle] as const,
+  collections: () => [...commerceKeys.all, "collections"] as const,
+  collectionList: (input: { first?: number; after?: string } = {}) => [...commerceKeys.collections(), input] as const,
+  collection: (handle: string) => [...commerceKeys.collections(), "detail", handle] as const,
+  search: (term: string) => [...commerceKeys.all, "search", term] as const,
+  cart: (id: string) => [...commerceKeys.all, "cart", id] as const,
+  customer: () => [...commerceKeys.all, "customer"] as const,
+  profile: () => [...commerceKeys.customer(), "profile"] as const,
+  orders: (after?: string) => [...commerceKeys.customer(), "orders", after] as const,
+  addresses: (after?: string) => [...commerceKeys.customer(), "addresses", after] as const,
 };

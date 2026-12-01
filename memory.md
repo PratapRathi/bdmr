@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Responsive storefront frontend with landing, About, Contact, category listing, individual product details, local cart and profile draft, and cricket journal routes. Zoho Commerce integration, authentication and checkout are planned but not connected.
+Responsive storefront frontend with landing, About, Contact, category listing, individual product details, local cart and profile draft, and cricket journal routes. Shopify is the selected commerce engine; its reusable service and customer authentication boundary are being established.
 
 ## Product direction
 
@@ -14,27 +14,35 @@ Responsive storefront frontend with landing, About, Contact, category listing, i
 ## Technical baseline
 
 - Next.js 16.4.6 App Router, React 19.3, Tailwind CSS 4.3.
-- Keep app/ for routing and route composition; keep feature implementation inside modules/.
-- Shared header, footer and brand mark are in component/. Installed Shadcn primitives are in components/ui/.
+- `app/` is for routing and route composition only; feature implementation belongs in `modules/`.
+- Shared components belong in root `component/`; installed Shadcn primitives currently live in `components/ui/`.
+- Shared site data belongs in `lib/site-data.ts`; developer-facing guides belong in `docs/`.
 - Route pages are Server Components by default. Keep browser interactions in small client components.
 - Read relevant local Next.js guidance before changing routing or framework APIs.
 
-## Architecture and UI rules
+## Project structure and architecture rules
 
-- Each module owns its components, hooks and data. Use component/ for genuinely shared UI.
+- `app/`: route files and route composition only.
+- `modules/`: feature modules; each module owns its components, hooks, queries and feature-specific types/data.
+- `component/`: reusable components shared by multiple modules.
+- `components/ui/`: installed Shadcn primitives; check here before creating a new UI control.
+- `lib/`: shared infrastructure and site-wide presentation data, including `site-data.ts` and TanStack setup.
+- `docs/`: architecture, integration and handoff documentation maintained alongside implementation.
+- Follow these existing boundaries for all new code. If a task requires changing directory structure or module ownership boundaries, ask the user before making that change.
+- Each module owns its components, hooks and data. Use `component/` for genuinely shared UI.
 - Prefer small reusable components and check Shadcn before creating controls.
 - Use Tailwind utilities; add custom CSS only when necessary.
 - Keep frontend site data in lib/site-data.ts.
-- Zoho transport types belong in lib/commerce/schema.ts. Do not connect APIs until asked; any future credentials and protected API calls stay server-side.
-- Product and category records can carry optional Zoho IDs. Never invent remote IDs.
+- Shopify transport types and provider adapters belong behind the decoupled commerce service in `modules/commerce/`; public storefront and protected customer APIs are distinct, and secrets/customer tokens stay server-side.
+- Product/category presentation data is independent of commerce-provider identifiers.
 - Homepage sections stack vertically on mobile. The desktop Shop menu uses Shadcn Navigation Menu; mobile opens a category and subcategory list.
-- Contact form, search, wishlist and newsletter actions remain preview-only. Cart and profile drafts persist locally; checkout, authentication and Zoho API calls are not connected.
+- Contact form, search, wishlist and newsletter actions remain preview-only where not connected. Cart/profile local preview behavior is separate from the Shopify integration layer.
 
 ## Working agreement
 
-1. Read this file before each implementation batch and update it after the batch.
-2. Keep developer documentation in docs/ current with the code.
-3. Preserve a scalable boundary between display models and future commerce API payloads.
+1. Read this file before starting any task, then update it after each implementation task/action.
+2. Keep developer documentation in `docs/` current with the code.
+3. Preserve the current project structure and scalable boundary between display models and commerce API payloads; ask the user before structural changes.
 
 ## Activity log
 
@@ -75,3 +83,25 @@ Responsive storefront frontend with landing, About, Contact, category listing, i
 - 2026-11-28: Verified carousel image wiring and landing removals with ESLint, the webpack production build and git diff --check; all passed.
 - 2026-11-28: Edited the academy carousel image so the bowler faces the batsman and the delivery travels toward the wicket; reviewed the corrected composition before updating the asset.
 - 2026-11-28: Replaced public/carousel/hero-team.png with the corrected 1536×1024 image; carousel data continues to reference the same path.
+- 2026-11-30: User selected Shopify over Zoho for main and confirmed Customer Account OAuth, stateless encrypted Better Auth sessions, core storefront/customer API coverage, and server core plus same-origin BFF route consumption.
+- 2026-11-30: Created Shopify/auth module directories. Initial file-write batch targeted a shared-types subfolder that had not been created; no source files were written, correcting paths to the established nested commerce module layout.
+- 2026-11-30: Added normalized provider-neutral commerce models, typed Storefront/Customer API GraphQL operations, and server-only Shopify transport with Storefront and discovered Customer Account endpoints.
+- 2026-11-30: Added the provider service interface and Shopify implementation for products, collections, search, cart CRUD, customer profile, orders and addresses; added typed same-origin browser API functions.
+- 2026-11-30: Configured Better Auth Generic OAuth for Shopify Customer Account OIDC with PKCE and stateless encrypted cookies, added a server-only customer-token resolver, and replaced the global TanStack singleton with request-scoped SSR and shared browser clients. Added server/client query-option factories.
+- 2026-11-30: Route-handler write attempt found the planned catch-all directory was missing; no route source was written. Adding the app route directory before retrying.
+- 2026-11-30: Added validated same-origin commerce GET/POST routing for product, collection, search, cart, and session-protected customer profile/order/address reads.
+- 2026-11-30: Added public provider-neutral browser hooks and a server-side TanStack HydrationBoundary helper; migrated local presentation crosswalk types and profile draft off Zoho-specific schemas.
+- 2026-11-30: Added Shopify/BAuth environment template and replaced the Zoho integration and architecture docs with Shopify service, OAuth, BFF, and TanStack hydration guidance.
+- 2026-11-30: Removed remaining Zoho transport schema and updated product/cart/profile docs and copy to provider-neutral or Shopify terminology; allowed the safe .env.example template in git.
+- 2026-11-30: ESLint passed; TypeScript found generated RouteContext types stale for the newly added catch-all route, so the handler will use the explicit promised params shape supported by the local Next route-handler guide.
+- 2026-11-30: Updated catch-all handler params to the documented promised params shape; TypeScript now passes.
+- 2026-11-30: Aligned the cart-create client contract with route validation and pinned the default Storefront API version to Shopify's currently supported 2026-10 release; corrected remaining Zoho copy.
+- 2026-11-30: ESLint and webpack build pass, including dynamic auth/commerce handlers. A concurrent standalone tsc run raced Next's .next type generation; rerunning TypeScript after build to distinguish from a code issue. Build reports the existing local Better Auth secret is shorter than its recommended minimum.
+- 2026-11-30: Standalone TypeScript check passes after Next build generated route types; git diff --check also passes. Shopify auth remains unverified against a live shop because credentials are not configured.
+- 2026-11-30: Updated AGENTS.md to require reading this memory before every task, following the documented app/modules/component/lib/docs structure, and asking before any structural change. Expanded this file with the project layout and current Shopify boundaries.
+- 2026-11-30: `git diff --check -- AGENTS.md memory.md` passed after the instruction and memory updates.
+- 2026-12-01: Added a session-aware header profile dropdown with Shopify login, account link and logout; increased desktop nav label size and narrowed the Shop menu panel. Moved the legacy/newsletter panels into the landing page's main content frame so their panel width follows the same content bounds. The requested third carousel image redesign remains pending because no image generation tool is available in this session; the image skill requires explicit user direction before using its CLI fallback.
+- 2026-12-01: Updated landing-page and architecture docs for the profile menu, reduced Shop panel width and aligned legacy/newsletter panels; removed an unused header icon import.
+- 2026-12-01: `git diff --check` passed for the working tree after the header and landing updates. No lint or build was run.
+- 2026-12-01: Restored Legacy and Newsletter to a separate sibling section after the white catalog frame and removed their extra horizontal inset so their panels match the catalog frame's outer width. Updated landing-page documentation.
+- 2026-12-01: `git diff --check` passed for the separate support-section layout change.

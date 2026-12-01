@@ -2,32 +2,30 @@
 
 ## Project boundaries
 
-- The app directory contains route files and route composition only.
-- Feature implementation lives in modules, grouped by dashboard, catalog, product, cart, profile, about, contact and blog.
-- Shared brand, header and footer components live in component.
-- Shadcn primitives live in components/ui.
-- Site presentation content and current local catalog records live in lib/site-data.ts.
-- Future Zoho Commerce transport types live in lib/commerce/schema.ts. API access will be added behind a server-side commerce adapter.
-- Replaceable product and category illustrations live in public/placeholders.
+- `app/` contains route files, route composition and same-origin route handlers.
+- Feature implementation lives in `modules/`, grouped by dashboard, catalog, product, cart, profile, commerce, auth, about, contact and blog.
+- Shared brand, header and footer components live in `component/`; Shadcn primitives live in `components/ui/`.
+- Local presentation content remains in `lib/site-data.ts` and is independent of commerce transport models.
+- `modules/commerce/shopify` is the Shopify provider implementation. Its normalized types and `CommerceService` interface are the planned portability boundary for another client/provider.
+- `modules/auth` owns Better Auth server configuration, client helpers, the header profile menu and Shopify customer-token resolution. Shopify credentials and customer tokens stay server-side.
+- `lib/tanstack` owns the app QueryClient provider and query-key roots. Commerce queries are under the commerce module.
 
-## Route and module map
+## Route map
 
-| Route | Route file | Feature module |
-| --- | --- | --- |
-| / | app/page.tsx | modules/dashboard |
-| /about | app/about/page.tsx | modules/about |
-| /contact | app/contact/page.tsx | modules/contact |
-| /shop/[category] | app/shop/[category]/page.tsx | modules/catalog |
-| /products/[slug] | app/products/[slug]/page.tsx | modules/product |
-| /cart | app/cart/page.tsx | modules/cart |
-| /account | app/account/page.tsx | modules/profile |
-| /blog | app/blog/page.tsx | modules/blog |
-| /blog/[slug] | app/blog/[slug]/page.tsx | modules/blog |
+| Route | Feature |
+| --- | --- |
+| `/` | modules/dashboard |
+| `/about`, `/contact` | modules/about, modules/contact |
+| `/shop/[category]` | modules/catalog |
+| `/products/[slug]` | modules/product |
+| `/cart` | modules/cart |
+| `/account` | modules/profile |
+| `/blog`, `/blog/[slug]` | modules/blog |
+| `/api/auth/[...all]` | Better Auth handler |
+| `/api/commerce/[...path]` | Shopify BFF routes; customer resources require a valid session |
 
-Blog slugs, product slugs and product categories are returned from local data for build-time prerendering. The category route keeps URL-dependent content inside its Suspense boundary as required by the installed Next.js Cache Components configuration. The five-link mobile navigation is shared from the root layout; its home-section links target the landing-page anchors.
+Use the TanStack `CommerceHydrationBoundary` from a Server Component to prefetch through the server provider and hydrate the matching client query hooks. Server QueryClients are request-scoped; browser query state is shared by the root provider.
 
 ## UI conventions
 
-Prefer small feature components and reuse an installed Shadcn component before writing a new control. The current Shadcn set includes Button, Carousel, Navigation Menu, Card, Dialog, Input and Textarea. The homepage carousels, category picker dialog and desktop Shop menu use their matching primitives; product and blog cards and the Contact form reuse Card, Button and form controls.
-
-Keep styling in Tailwind utilities. Add global CSS only when a design cannot be expressed with utilities. Route modules should not call Zoho directly. Any future network call or secret credential belongs on the server side.
+Prefer small feature components and reuse installed Shadcn components before creating controls. Keep styles in Tailwind utilities. API access goes through provider modules or route handlers, never directly from page components. The current storefront remains on local presentation data until the Shopify environment is configured and UI migration is explicitly performed.

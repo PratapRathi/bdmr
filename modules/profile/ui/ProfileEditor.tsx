@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { BadgeCheck, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { ZohoCommerceAddress, ZohoCommerceCustomer, ZohoCommerceUserProfile } from "@/lib/commerce/schema";
-
-type ProfileDraft = Pick<ZohoCommerceUserProfile, "first_name" | "last_name" | "email_address"> &
-  Pick<ZohoCommerceCustomer, "phone" | "mobile"> & {
-    shipping_address: Pick<ZohoCommerceAddress, "address" | "city" | "state" | "postal_code" | "country">;
-  };
+type ProfileDraft = {
+  first_name: string;
+  last_name: string;
+  email_address: string;
+  phone: string;
+  mobile: string;
+  shipping_address: { address: string; city: string; state: string; postal_code: string; country: string };
+};
 
 const PROFILE_STORAGE_KEY = "bdmr-profile-draft-v1";
 const emptyProfile: ProfileDraft = {
@@ -86,7 +88,7 @@ export function ProfileEditor() {
         <p aria-live="polite" className="flex items-center gap-2 text-sm text-slate-600">{saved && <><BadgeCheck size={18} className="text-emerald-600" /> Profile draft saved on this device.</>}</p>
         <Button type="submit" className="h-11 w-full rounded-xl bg-red-600 px-6 font-bold text-white hover:bg-red-700 sm:w-auto"><Save /> Save profile</Button>
       </div>
-      <p className="text-xs leading-relaxed text-slate-500">This is a local preview profile. When Zoho is connected, these Zoho-shaped fields can be loaded from and saved to the authenticated customer profile.</p>
+      <p className="text-xs leading-relaxed text-slate-500">This is a local preview profile. When Shopify customer accounts are connected, these details can be loaded from and saved to your authenticated profile.</p>
     </form>
   );
 }

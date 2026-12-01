@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck, Truck } from "lucide-react";
-import { StoreHeader } from "@/component/StoreHeader";
-import { StoreFooter } from "@/component/StoreFooter";
+import { StoreHeader } from "@/components/StoreHeader";
+import { StoreFooter } from "@/components/StoreFooter";
 import { Card, CardContent } from "@/components/ui/card";
 import { storeCategories, storeProducts, type StoreProduct } from "@/lib/site-data";
 import { ProductCard } from "@/modules/dashboard/ui/ProductCard";

@@ -1,38 +1,57 @@
-# Future Zoho Commerce integration
+# Shopify commerce service
 
-The current storefront is frontend-only. Local site records continue to power the interface; no Zoho credentials, requests or writes are used in the browser.
+The Shopify implementation is a replaceable provider behind a provider-neutral commerce interface. React feature modules consume normalized product, collection, cart and customer models; Shopify GraphQL transport details stay under `modules/commerce/shopify`.
 
-## Typed transport boundary
+## Provider boundary
 
-lib/commerce/schema.ts defines API transport shapes for product records, variants, categories, media, customer profiles, addresses, cart items, add-to-cart requests, cart responses, pagination and API envelopes. Zoho identifiers are opaque strings or numbers because its API references expose both forms. Prices and available stock accept string or numeric values for the same reason.
+- `modules/commerce/shopify/server/service.ts` implements the commerce service interface using Shopify Storefront API and Customer Account API GraphQL operations.
+- `modules/commerce/shopify/graphql/operations.ts` owns the GraphQL documents. `server/client.ts` owns endpoint selection, headers, transport errors and Shopify API versioning.
+- `modules/commerce/shopify/shared/types.ts` defines normalized storefront models. `CommerceService` is the seam for another provider; UI modules should depend on those models rather than Shopify response shapes.
+- `client/api.ts` calls same-origin route handlers. `client/queries.ts` and `client/hooks.ts` expose TanStack query options and React hooks. The public export surface is `modules/commerce/shopify/index.ts`.
+- `app/api/commerce/[...path]/route.ts` validates public request input and dispatches to the service. Customer profile, orders and addresses require a valid Better Auth session and a server-resolved Shopify customer token. Cart IDs remain opaque Shopify values.
 
-Current StoreProduct and StoreCategory records can carry optional Zoho ID references. Leave them unset until BDMR has verified IDs from its own Zoho store. Do not treat local display slugs as Zoho IDs.
+## TanStack SSR hydration
 
-## Product, cart and profile modules
+Use `serverCommerceQueries` from a Server Component and wrap the client subtree with `CommerceHydrationBoundary` from `modules/commerce/shopify/server/hydration.tsx`. Both server and browser query-option factories use the same keys in `lib/tanstack/query-keys.ts`, so hydrated records are reused by the matching client hooks. `getQueryClient()` creates a fresh server QueryClient per request and reuses a browser QueryClient in the client runtime.
 
-- `/products/[slug]` renders one local StoreProduct and generates metadata from its name and description. `commerceIds.productId`, `commerceIds.variantId` and `commerceIds.categoryId` are optional crosswalks; populate them only from the BDMR Zoho store.
-- `/cart` currently stores `{ productId, quantity }` lines in local storage under `bdmr-cart-v1`. This is intentionally a storefront draft, not a Zoho cart. The official Add to Cart request requires a Zoho `product_variant_id`; the future adapter must resolve the local product/selected option to that verified variant ID and send `quantity`, optional `cart_id` and `custom_fields`.
-- Zoho cart response fields are modeled in `ZohoCommerceCart`: `cart_id`, `count`, `sub_total`, `total_price`, currency formatting fields, `checkout_url` and `items`. Keep the server response separate from the local draft and use Zoho totals once connected.
-- `/account` saves a local profile draft with Zoho-style first/last name, email, phone/mobile and shipping address fields. It is not authenticated or synchronized. The future profile adapter should read the signed-in user's `profile` and `contacts_zos_response.contact` records and map address fields carefully.
-- Product prices currently come from presentation labels and some products are quote-only. The cart subtotal is therefore only indicative until Zoho prices, variant selection, stock, shipping and tax are available.
+Example pattern:
 
-## Recommended integration flow
+```tsx
+import { serverCommerceQueries } from "@/modules/commerce/shopify/server/queries";
+import { CommerceHydrationBoundary } from "@/modules/commerce/shopify/server/hydration";
+import { useSuspenseCommerceProducts } from "@/modules/commerce/shopify";
 
-1. Build a server-side adapter that reads the Zoho store organization and OAuth credentials from server-only environment variables.
-2. Fetch and validate Zoho product/category payloads against the transport types.
-3. Map those payloads into a stable storefront view model consumed by dashboard and catalog modules.
-4. Keep customer profile and checkout/address calls in authenticated server-side flows; never serialize a Zoho token into client code.
-5. Confirm the live store's currency, variant fields, stock behavior, categories, customer sign-in requirements and tax/shipping rules before replacing local demo content.
+// In a Server Component:
+<CommerceHydrationBoundary queries={[serverCommerceQueries.products({ first: 12 })]}>
+  <ProductGrid />
+</CommerceHydrationBoundary>
 
-Zoho's product records expose product IDs, URLs, descriptions, brand, categories, SEO fields and variants with IDs, SKUs, rates, label rates and stock. Its category records use category IDs, parent IDs, menu visibility and ordering. The signed-in user profile and checkout address endpoints have their own response envelopes and address field names, which the initial schema records separately.
+// ProductGrid is a Client Component and calls useSuspenseCommerceProducts({ first: 12 }).
+```
 
-## Official references
+## Authentication and protected requests
 
-- Zoho Commerce Products API: https://www.zoho.com/commerce/api/products.html
-- Zoho Commerce Product response: https://www.zoho.com/commerce/api/product.html
-- Zoho Commerce Categories API: https://www.zoho.com/commerce/api/list-all-categories.html
-- Zoho Commerce Get User Profile: https://www.zoho.com/commerce/api/get-user-profile.html
-- Zoho Commerce Add to Cart: https://www.zoho.com/commerce/api/add-to-cart.html
-- Zoho Commerce Get Cart: https://www.zoho.com/commerce/api/get-cart.html
-- Zoho Commerce Add Address: https://www.zoho.com/commerce/api/add-address.html
-- Zoho Commerce Storefront API overview: https://www.zoho.com/commerce/api/introduction-to-storefront-api.html
+Better Auth Generic OAuth uses the shop's `/.well-known/openid-configuration`, Customer Account API scope, and PKCE. With no database adapter, Better Auth uses signed/encrypted cookies for session and OAuth account state. Shopify Customer Account API's own `/.well-known/customer-account-api` discovery document supplies its GraphQL endpoint. Customer tokens are read by server code and never returned from `/api/commerce` routes.
+
+The callback URL is `/api/auth/callback/shopify-customer`; configure that exact URL in Shopify Customer Account API settings. `authClient.signIn.social` starts sign-in and Better Auth manages state, callback and PKCE. The provider's access token lifetime controls reauthentication; Shopify public app clients do not necessarily return refresh tokens. Stateless sessions cannot be immediately revoked server-side, so sign-out clears the browser session and expiry ends the remaining session.
+
+## Configuration
+
+Copy `.env.example` to a local environment file and set the Shopify store domain, Storefront access token, Customer Account OAuth client ID, Better Auth URL and a strong Better Auth secret. Keep any OAuth client secret server-only. `SHOPIFY_API_VERSION` defaults to `2026-10`, the current stable version, and can be pinned to another Shopify supported stable version after checking its API schema.
+
+Until credentials and store configuration are set, service requests return a safe unavailable response. Current storefront components continue to use the local display data in `lib/site-data.ts`; this service can be integrated feature-by-feature.
+
+## Supported operations
+
+- Storefront: product list/detail, collection list/detail, search, cart create/read/add/update/remove, and Shopify checkout URL.
+- Customer Account: signed-in profile, paginated orders, and paginated addresses.
+- Failures: GraphQL messages and tokens are not exposed to browsers; requests validate cursor/page sizes and cart mutation inputs, and return safe route errors.
+
+## References
+
+- [Shopify Storefront API](https://shopify.dev/docs/api/storefront/latest)
+- [Shopify Customer Account API](https://shopify.dev/docs/api/customer/latest)
+- [Shopify API authentication overview](https://shopify.dev/docs/api/usage/authentication)
+- [Better Auth Generic OAuth](https://better-auth.com/docs/plugins/generic-oauth)
+- [Better Auth stateless sessions](https://better-auth.com/docs/concepts/session-management)
+- [TanStack Query advanced SSR](https://tanstack.com/query/latest/docs/framework/react/guides/advanced-ssr)
