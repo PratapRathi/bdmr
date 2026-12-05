@@ -1,22 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useCart } from "@/modules/cart/context/CartProvider";
-import type { StoreProduct } from "@/lib/site-data";
 
-export function ProductPurchasePanel({ product }: { product: StoreProduct }) {
-  const [quantity, setQuantity] = useState(1);
-  const [added, setAdded] = useState(false);
-  const { addItem } = useCart();
+type ProductPurchasePanelProps = {
+  quantity: number;
+  setQuantity: (quantity: number) => void;
+  added: boolean;
+  canAdd: boolean;
+  isAdding: boolean;
+  error: string | null;
+  onAdd: () => void;
+  purchaseNote: string;
+};
 
-  function addToCart() {
-    addItem(product.id, quantity);
-    setAdded(true);
-  }
-
+export function ProductPurchasePanel({ quantity, setQuantity, added, canAdd, isAdding, error, onAdd, purchaseNote }: ProductPurchasePanelProps) {
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3">
@@ -25,27 +24,19 @@ export function ProductPurchasePanel({ product }: { product: StoreProduct }) {
           <p className="mt-0.5 text-xs text-slate-500">Adjust before adding to your cart</p>
         </div>
         <div className="flex items-center gap-3">
-          <Button aria-label="Reduce quantity" variant="outline" size="icon" onClick={() => setQuantity((value) => Math.max(1, value - 1))}>
-            <Minus />
-          </Button>
+          <Button aria-label="Reduce quantity" variant="outline" size="icon" disabled={!canAdd || isAdding} onClick={() => setQuantity(quantity - 1)}><Minus /></Button>
           <span aria-live="polite" className="min-w-5 text-center font-bold">{quantity}</span>
-          <Button aria-label="Increase quantity" variant="outline" size="icon" onClick={() => setQuantity((value) => value + 1)}>
-            <Plus />
-          </Button>
+          <Button aria-label="Increase quantity" variant="outline" size="icon" disabled={!canAdd || isAdding} onClick={() => setQuantity(quantity + 1)}><Plus /></Button>
         </div>
       </div>
-      <Button className="h-12 rounded-xl bg-red-600 font-bold text-white hover:bg-red-700" onClick={addToCart}>
+      <Button className="h-12 rounded-xl bg-red-600 font-bold text-white hover:bg-red-700" disabled={!canAdd || isAdding} onClick={onAdd}>
         {added ? <Check /> : <ShoppingBag />}
-        {added ? "Added to cart" : "Add to cart"}
+        {isAdding ? "Updating cart…" : added ? "Added to cart" : "Add to cart"}
       </Button>
-      {added && (
-        <Link href="/cart" className="text-center text-sm font-semibold text-red-700 underline-offset-4 hover:underline">
-          View cart
-        </Link>
-      )}
-      <p className="text-center text-xs leading-relaxed text-slate-500">
-        {product.purchaseNote}. Order totals and availability are confirmed with BDMR before checkout.
-      </p>
+      {!canAdd && <p className="text-center text-xs text-amber-700">This product is not linked to a Shopify variant yet.</p>}
+      {error && <p className="text-center text-xs text-red-600" role="alert">{error}</p>}
+      {added && <Link href="/cart" className="text-center text-sm font-semibold text-red-700 underline-offset-4 hover:underline">View cart</Link>}
+      <p className="text-center text-xs leading-relaxed text-slate-500">{purchaseNote}</p>
     </div>
   );
 }

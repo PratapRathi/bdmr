@@ -1,70 +1,22 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { BadgeCheck, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-type ProfileDraft = {
-  first_name: string;
-  last_name: string;
-  email_address: string;
-  phone: string;
-  mobile: string;
-  shipping_address: { address: string; city: string; state: string; postal_code: string; country: string };
+import type { ProfileDraft } from "@/modules/profile/types";
+
+type ProfileEditorProps = {
+  profile: ProfileDraft;
+  isReady: boolean;
+  saved: boolean;
+  update: <K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) => void;
+  updateAddress: (key: keyof ProfileDraft["shipping_address"], value: string) => void;
+  save: () => void;
 };
 
-const PROFILE_STORAGE_KEY = "bdmr-profile-draft-v1";
-const emptyProfile: ProfileDraft = {
-  first_name: "",
-  last_name: "",
-  email_address: "",
-  phone: "",
-  mobile: "",
-  shipping_address: { address: "", city: "", state: "", postal_code: "", country: "India" },
-};
-
-export function ProfileEditor() {
-  const [profile, setProfile] = useState<ProfileDraft>(emptyProfile);
-  const [isReady, setIsReady] = useState(false);
-  const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      try {
-        const stored = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-        if (stored) setProfile({ ...emptyProfile, ...JSON.parse(stored) });
-      } catch {
-        // Keep the empty draft if local browser storage is unavailable or invalid.
-      }
-      setIsReady(true);
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  function update<K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) {
-    setProfile((current) => ({ ...current, [key]: value }));
-    setSaved(false);
-  }
-
-  function updateAddress(key: keyof ProfileDraft["shipping_address"], value: string) {
-    setProfile((current) => ({ ...current, shipping_address: { ...current.shipping_address, [key]: value } }));
-    setSaved(false);
-  }
-
-  function saveProfile(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    try {
-      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-      setSaved(true);
-    } catch {
-      setSaved(false);
-    }
-  }
-
+export function ProfileEditor({ profile, isReady, saved, update, updateAddress, save }: ProfileEditorProps) {
   if (!isReady) return <p role="status" className="py-12 text-center text-sm text-slate-500">Loading your profile…</p>;
 
   return (
-    <form onSubmit={saveProfile} className="grid gap-7">
+    <form onSubmit={(event) => { event.preventDefault(); save(); }} className="grid gap-7">
       <section>
         <h2 className="text-lg font-extrabold">Contact details</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">

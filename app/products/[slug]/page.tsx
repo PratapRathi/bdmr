@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { storeProducts } from "@/lib/site-data";
-import { ProductDetailsPage } from "@/modules/product/ui/ProductDetailsPage";
+import { ProductDetailsFeature } from "@/modules/product/ProductDetailsFeature";
 
 export function generateStaticParams() {
   return storeProducts.map(({ id }) => ({ slug: id }));
@@ -23,5 +23,5 @@ export default async function ProductRoute({ params }: PageProps<"/products/[slu
   const { slug } = await params;
   const product = storeProducts.find((item) => item.id === slug);
   if (!product) notFound();
-  return <ProductDetailsPage product={product} />;
+  return <ProductDetailsFeature product={product} />;
 }

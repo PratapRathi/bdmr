@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { Menu, Search } from "lucide-react";
-import { storeCategories } from "@/lib/site-data";
 import { BrandLogo } from "@/components/BrandLogo";
-import { CartHeaderButton } from "@/modules/cart/ui/CartHeaderButton";
-import { ProfileMenu } from "@/modules/auth/ui/ProfileMenu";
+import { CartHeaderFeature } from "@/modules/cart/CartHeaderFeature";
+import { ProfileMenuFeature } from "@/modules/auth/ProfileMenuFeature";
 import { Input } from "@/components/ui/input";
 import {
   NavigationMenu,
@@ -13,12 +12,13 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
+import { BRAND_DETAILS, MAIN_MENU } from "@/modules/commerce/shopify";
 
-export function StoreHeader() {
+export async function StoreHeader({mainMenu, brandDetails}: {mainMenu: MAIN_MENU | null, brandDetails: BRAND_DETAILS | null}) {
   return (
     <header className="relative z-40 border-b border-white/10 bg-[#07121d] text-white">
       <div className="mx-auto flex h-17 max-w-360 items-center justify-between gap-3 px-4 sm:px-8 lg:h-19 lg:gap-5 lg:px-10">
-        <BrandLogo className="shrink-0" />
+        <BrandLogo className="shrink-0" brandDetails={brandDetails}/>
         <nav aria-label="Main navigation" className="hidden items-center gap-7 lg:flex">
           <NavigationMenu align="start" aria-label="Shop categories" className="flex-none">
             <NavigationMenuList className="gap-1">
@@ -28,22 +28,22 @@ export function StoreHeader() {
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
                   <div className="grid w-[min(760px,calc(100vw-2rem))] grid-cols-2 gap-x-6 gap-y-5 p-5 text-slate-900 sm:grid-cols-3 sm:p-6">
-                    {storeCategories.map((category) => (
-                      <section key={category.slug}>
+                    {mainMenu?.items?.map((category) => (
+                      <section key={category.title}>
                         <NavigationMenuLink
-                          render={<Link href={"/shop/" + category.slug} />}
+                          render={<Link href={`/shop/${category.url.split('/').at(-1)}`} />}
                           className="font-bold hover:text-red-600"
                         >
-                          {category.name}
+                          {category.title}
                         </NavigationMenuLink>
                         <ul className="mt-2 space-y-1.5">
-                          {category.subcategories.map((subcategory) => (
-                            <li key={subcategory}>
+                          {category.items.map((subcategory) => (
+                            <li key={subcategory.title}>
                               <NavigationMenuLink
-                                render={<Link href={"/shop/" + category.slug + "?subcategory=" + encodeURIComponent(subcategory)} />}
+                                render={<Link href={`/shop/${subcategory.url.split('/').at(-1)}`} />}
                                 className="block p-0 text-xs text-slate-600 hover:bg-transparent hover:text-red-600 focus:bg-transparent"
                               >
-                                {subcategory}
+                                {subcategory.title}
                               </NavigationMenuLink>
                             </li>
                           ))}
@@ -77,8 +77,8 @@ export function StoreHeader() {
         </label>
         <div className="flex items-center gap-1 sm:gap-3">
           <button aria-label="Search" className="inline-flex size-10 items-center justify-center rounded-full hover:bg-white/10 md:hidden"><Search /></button>
-          <ProfileMenu />
-          <CartHeaderButton />
+          <ProfileMenuFeature />
+          <CartHeaderFeature />
         </div>
         <details className="group/shop-mobile relative lg:hidden">
           <summary aria-label="Open shop menu" className="inline-flex size-10 cursor-pointer list-none items-center justify-center rounded-full hover:bg-white/10 [&::-webkit-details-marker]:hidden">
@@ -90,17 +90,17 @@ export function StoreHeader() {
               <Link href="/contact">Contact Us</Link>
               <Link href="/blog">Blog</Link>
             </div>
-            {storeCategories.map((category) => (
-              <section className="border-b border-white/10 py-3 last:border-0" key={category.slug}>
-                <Link href={"/shop/" + category.slug} className="font-bold">{category.name}</Link>
+            {mainMenu?.items?.map((category) => (
+              <section className="border-b border-white/10 py-3 last:border-0" key={category.title}>
+                <Link href={`/shop/${category.url.split('/').at(-1)}`} className="font-bold">{category.title}</Link>
                 <div className="mt-2 grid grid-cols-2 gap-2">
-                  {category.subcategories.map((subcategory) => (
+                  {category.items.map((subcategory) => (
                     <Link
-                      key={subcategory}
-                      href={"/shop/" + category.slug + "?subcategory=" + encodeURIComponent(subcategory)}
+                      key={subcategory.title}
+                      href={`/shop/${subcategory.url.split('/').at(-1)}`}
                       className="text-xs text-white/70"
                     >
-                      {subcategory}
+                      {subcategory.title}
                     </Link>
                   ))}
                 </div>

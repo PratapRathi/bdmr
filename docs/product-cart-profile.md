@@ -4,8 +4,8 @@
 
 | Route | Module | Purpose |
 | --- | --- | --- |
-| `/products/[slug]` | `modules/product` | Product details, category trail, local add-to-cart control and related items |
-| `/cart` | `modules/cart` | Browser-persisted product quantities and indicative subtotal |
+| `/products/[slug]` | `modules/product` | Product details, category trail, Shopify-backed add-to-cart control and related items |
+| `/cart` | `modules/cart` | Shopify cart lines, totals, quantity edits, removal and checkout |
 | `/account` | `modules/profile` | Browser-persisted contact and delivery profile draft |
 
 Route files in `app/` stay small. Route data and user interactions live in the matching module.
@@ -14,17 +14,21 @@ Route files in `app/` stay small. Route data and user interactions live in the m
 
 Product detail pages are generated from `storeProducts` in `lib/site-data.ts`. Add product display copy, image, category and description there. Optional `commerceIds` are opaque references to verified provider product, variant and category identifiers. Current placeholder artwork can be replaced by product photography without changing the page module.
 
-The add-to-cart interaction uses the local product ID and quantity. Until the Shopify UI migration, this does not reserve inventory or submit an order. Product prices marked as a quote are presented without converting them into numeric totals.
+The product details view receives its purchase panel as a composed feature. The purchase hook requires a verified `commerceIds.variantId`; products without this mapping are not addable until the Shopify product crosswalk is filled. The purchase UI itself receives only display state and callbacks.
 
-## Cart preview
+## Shopify cart
 
-`CartProvider` in `modules/cart/context` is mounted from the root layout. It persists local lines to `bdmr-cart-v1`; `CartContents` resolves each local product ID against the current local catalog. Quantity zero removes the item. The subtotal shown for labeled rupee prices is an estimate; shipping, tax, price validity and availability are unconfirmed. Quote-only items are called out, and order confirmation links to Contact.
+`CartProvider` in `modules/cart/context` is mounted from the root layout. It persists the Shopify cart ID under `bdmr-shopify-cart-id-v1`, reads and mutates public Storefront cart data with the Shopify Storefront client, and exposes add, quantity, removal and checkout actions through `modules/cart/hooks/use-cart.ts`. The cart UI receives `CartViewModel` data and callbacks; Shopify response mapping stays in cart wiring.
 
-The Shopify commerce module is separate from this local preview. When the UI is migrated, resolve products to Shopify variant IDs, then use the service's cart operations and persist the returned cart ID. Never treat a local presentation ID as a commerce provider ID.
+The current local product catalog has no verified Shopify variant references, so its add buttons remain unavailable until these IDs are supplied. Never treat a local presentation product ID as a Shopify variant ID.
 
 ## Account preview
 
-`ProfileEditor` persists a local draft under `bdmr-profile-draft-v1`. It is not a login and does not read or write Shopify. The Shopify Customer Account API and Better Auth integration are implemented separately; connect the UI through protected same-origin endpoints when migrating the page.
+`useProfileDraft` in `modules/profile/hooks` persists the current editable preview under `bdmr-profile-draft-v1`; `ProfileEditor` receives the draft and callbacks as props. The Shopify Customer Account API and Better Auth integration are available separately; customer profile write operations are not implemented yet.
+
+## Presentation and wiring
+
+Feature views live under each module's `ui/` directory and receive view models plus callbacks. Hooks/controllers and feature entry points live outside `ui/`; they own Shopify requests, TanStack mutations, local preview persistence and auth/session behavior. Shopify remains the fixed engine, so no cross-provider adapter registry is used.
 
 ## Shared mobile menu
 

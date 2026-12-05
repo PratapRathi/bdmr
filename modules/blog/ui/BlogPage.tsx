@@ -1,5 +1,3 @@
-import { StoreFooter } from "@/components/StoreFooter";
-import { StoreHeader } from "@/components/StoreHeader";
 import { blogPosts } from "@/modules/blog/data/blog-posts";
 import { BlogPostCard } from "@/modules/blog/ui/BlogPostCard";
 
@@ -7,8 +5,6 @@ export function BlogPage() {
   const [featuredPost, ...articles] = blogPosts;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-950">
-      <StoreHeader />
       <main>
         <section className="bg-[#07121d] px-5 py-12 text-white sm:px-8 sm:py-16">
           <div className="mx-auto max-w-6xl">
@@ -28,7 +24,5 @@ export function BlogPage() {
           </div>
         </section>
       </main>
-      <StoreFooter />
-    </div>
   );
 }

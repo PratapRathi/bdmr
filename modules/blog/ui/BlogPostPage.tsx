@@ -2,8 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
-import { StoreFooter } from "@/components/StoreFooter";
-import { StoreHeader } from "@/components/StoreHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getBlogPost } from "@/modules/blog/data/blog-posts";
@@ -30,8 +28,6 @@ export function BlogPostPage({ slug }: { slug: string }) {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-950">
-      <StoreHeader />
       <main>
         <div className="mx-auto max-w-5xl px-5 pt-7 sm:px-8">
           <Link href="/blog" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-red-700"><ArrowLeft size={16} /> All articles</Link>
@@ -95,7 +91,5 @@ export function BlogPostPage({ slug }: { slug: string }) {
         </article>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }} />
       </main>
-      <StoreFooter />
-    </div>
   );
 }

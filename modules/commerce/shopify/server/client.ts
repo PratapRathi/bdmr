@@ -1,73 +1,73 @@
 import "server-only";
+import { createGraphQLClient } from "@shopify/graphql-client";
+import { createStorefrontApiClient } from "@shopify/storefront-api-client";
+import { print, type DocumentNode } from "graphql";
+import { executeShopifyRequest, ShopifyApiError } from "@/modules/commerce/shopify/shared/errors";
+import { getShopifyStorefrontConfig, requireShopifyEnvironment } from "@/modules/commerce/shopify/shared/config";
+import { BRAND_DETAILS_QUERY, MAIN_MENU_QUERY } from "../graphql/operations";
+import { BRAND_DETAILS, MAIN_MENU } from "../shared/types";
+import { cache } from "react";
 
-const DEFAULT_API_VERSION = "2026-10";
-type GraphQLResponse<T> = { data?: T; errors?: Array<{ message: string }> };
+export { ShopifyApiError };
 
-export class ShopifyApiError extends Error {
-  constructor(
-    message: string,
-    readonly status = 502,
-  ) {
-    super(message);
-    this.name = "ShopifyApiError";
+let storefrontClient: ReturnType<typeof createStorefrontApiClient> | undefined;
+
+function getStorefrontClient() {
+  if (!storefrontClient) {
+    const config = getShopifyStorefrontConfig();
+    storefrontClient = createStorefrontApiClient({
+      storeDomain: config.storeDomain,
+      apiVersion: config.apiVersion,
+      publicAccessToken: config.accessToken,
+      clientName: "BDMR Storefront",
+      retries: 1,
+    });
   }
+
+  return storefrontClient;
 }
 
-function requireEnv(name: string, value?: string) {
-  if (!value) throw new ShopifyApiError(`Missing Shopify configuration: ${name}`, 503);
-  return value;
-}
-
-export function getShopifyConfig() {
-  const domain = requireEnv("SHOPIFY_STORE_DOMAIN", process.env.SHOPIFY_STORE_DOMAIN)
-    .replace(/^https?:\/\//, "")
-    .replace(/\/$/, "");
-  return { domain, apiVersion: process.env.SHOPIFY_API_VERSION || DEFAULT_API_VERSION };
-}
-
-export async function storefrontGraphQL<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
-  const { domain, apiVersion } = getShopifyConfig();
-  const token = requireEnv("SHOPIFY_STOREFRONT_ACCESS_TOKEN", process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN);
-  return graphQL<T>(`https://${domain}/api/${apiVersion}/graphql.json`, query, variables, {
-    "X-Shopify-Storefront-Access-Token": token,
-  });
+export function storefrontGraphQL<T>(document: DocumentNode, variables: Record<string, unknown> = {}) {
+  return executeShopifyRequest(() => getStorefrontClient().request<T>(print(document), { variables }));
 }
 
 export async function customerGraphQL<T>(
   accessToken: string,
-  query: string,
-  variables?: Record<string, unknown>,
+  document: DocumentNode,
+  variables: Record<string, unknown> = {},
 ): Promise<T> {
-  const { domain } = getShopifyConfig();
-  const response = await fetch(`https://${domain}/.well-known/customer-account-api`, { next: { revalidate: 3600 } });
-  if (!response.ok) throw new ShopifyApiError("Could not discover Shopify Customer Account API");
-  const discovery = (await response.json()) as { graphql_api?: string; graphql_api_url?: string };
-  const endpoint = discovery.graphql_api ?? discovery.graphql_api_url;
-  if (!endpoint) throw new ShopifyApiError("Customer Account API discovery did not return a GraphQL endpoint");
-  return graphQL<T>(endpoint, query, variables, { Authorization: `Bearer ${accessToken}` });
+  const endpoint = requireShopifyEnvironment(
+    "SHOPIFY_CUSTOMER_ACCOUNT_API_URL",
+    process.env.SHOPIFY_CUSTOMER_ACCOUNT_API_URL,
+  );
+
+  try {
+    const endpointUrl = new URL(endpoint);
+    if (endpointUrl.protocol !== "https:") {
+      throw new ShopifyApiError("SHOPIFY_CUSTOMER_ACCOUNT_API_URL must use HTTPS", 503);
+    }
+  } catch (error) {
+    if (error instanceof ShopifyApiError) throw error;
+    throw new ShopifyApiError("SHOPIFY_CUSTOMER_ACCOUNT_API_URL must be a valid HTTPS URL", 503);
+  }
+
+  const client = createGraphQLClient({
+    url: endpoint,
+    headers: { Authorization: `Bearer ${accessToken}` },
+    retries: 0,
+  });
+
+  return executeShopifyRequest(() => client.request<T>(print(document), { variables }));
 }
 
-async function graphQL<T>(
-  url: string,
-  query: string,
-  variables: Record<string, unknown> | undefined,
-  headers: Record<string, string>,
-): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json", ...headers },
-      body: JSON.stringify({ query, variables }),
-      cache: "no-store",
-    });
-  } catch {
-    throw new ShopifyApiError("Shopify is temporarily unreachable");
-  }
-  if (!response.ok)
-    throw new ShopifyApiError("Shopify request failed", response.status === 401 ? 502 : response.status);
-  const result = (await response.json()) as GraphQLResponse<T>;
-  if (result.errors?.length) throw new ShopifyApiError(result.errors.map((error) => error.message).join("; "));
-  if (!result.data) throw new ShopifyApiError("Shopify returned an empty response");
-  return result.data;
-}
+/** <============================= Store-front API =============================> */
+
+export const getMainMenu = cache(async (handle = "main-menu") => {
+    const result = await storefrontGraphQL<{menu: MAIN_MENU | null}>(MAIN_MENU_QUERY, { handle });
+  return result.menu;
+});
+
+export const getBrandDetails = cache(async () => {
+    const result = await storefrontGraphQL<{shop: BRAND_DETAILS}>(BRAND_DETAILS_QUERY);
+  return result.shop;
+})

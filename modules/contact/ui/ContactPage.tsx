@@ -1,7 +1,5 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { StoreHeader } from "@/components/StoreHeader";
-import { StoreFooter } from "@/components/StoreFooter";
 import { companyDetails } from "@/lib/site-data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,8 +8,6 @@ import { Textarea } from "@/components/ui/textarea";
 
 export function ContactPage() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-950">
-      <StoreHeader />
       <main className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:px-8 sm:py-16 lg:grid-cols-[.9fr_1.1fr]">
         <section>
           <p className="text-xs font-bold tracking-[.22em] text-red-600">GET IN TOUCH</p>
@@ -59,7 +55,5 @@ export function ContactPage() {
           </CardContent>
         </Card>
       </main>
-      <StoreFooter />
-    </div>
   );
 }

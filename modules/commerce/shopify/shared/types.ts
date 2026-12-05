@@ -73,3 +73,25 @@ export type CustomerOrder = {
 };
 export type Connection<T> = { nodes: T[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
 export type CommerceRecordReference = { productId?: string; variantId?: string; categoryId?: string };
+
+/** <============================= API Response Types =============================> */
+export interface MAIN_MENU {
+  title: string;
+  items: {
+    title: string;
+    url: string;
+    resource: { image: { url: string } | null };
+    items: { title: string; url: string }[];
+  }[];
+}
+
+export interface BRAND_DETAILS {
+    name: string;
+    brand: {
+      logo: {
+        image: {
+          url: string;
+        };
+      };
+    };
+}

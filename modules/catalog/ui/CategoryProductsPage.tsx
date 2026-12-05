@@ -2,8 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Phone } from "lucide-react";
 import { notFound } from "next/navigation";
-import { StoreHeader } from "@/components/StoreHeader";
-import { StoreFooter } from "@/components/StoreFooter";
 import { ProductCard } from "@/modules/dashboard/ui/ProductCard";
 import { companyDetails, storeCategories, storeProducts } from "@/lib/site-data";
 
@@ -23,8 +21,6 @@ export async function CategoryProductsPage({ params, searchParams }: Props) {
     : categoryProducts;
 
   return (
-    <div className="min-h-screen bg-white text-slate-950">
-      <StoreHeader />
       <main>
         <div className="mx-auto max-w-6xl px-5 pt-6 sm:px-8">
           <Link
@@ -114,8 +110,6 @@ export async function CategoryProductsPage({ params, searchParams }: Props) {
           </div>
         </section>
       </main>
-      <StoreFooter />
-    </div>
   );
 }
 

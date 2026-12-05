@@ -1,22 +1,20 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck, Truck } from "lucide-react";
-import { StoreHeader } from "@/components/StoreHeader";
-import { StoreFooter } from "@/components/StoreFooter";
 import { Card, CardContent } from "@/components/ui/card";
 import { storeCategories, storeProducts, type StoreProduct } from "@/lib/site-data";
 import { ProductCard } from "@/modules/dashboard/ui/ProductCard";
-import { ProductPurchasePanel } from "@/modules/product/ui/ProductPurchasePanel";
 
-export function ProductDetailsPage({ product }: { product: StoreProduct }) {
+export function ProductDetailsPage({ product, purchasePanel }: { product: StoreProduct; purchasePanel: ReactNode }) {
   const category = storeCategories.find((item) => item.slug === product.categorySlug);
   const relatedProducts = storeProducts
     .filter((item) => item.categorySlug === product.categorySlug && item.id !== product.id)
     .slice(0, 4);
 
   return (
-    <div className="min-h-screen bg-white text-slate-950">
-      <StoreHeader />
+    // <div className="min-h-screen bg-white text-slate-950">
+    //   <StoreHeader />
       <main>
         <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-8 sm:pt-8">
           <Link href={category ? `/shop/${category.slug}` : "/"} className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-red-700">
@@ -38,7 +36,7 @@ export function ProductDetailsPage({ product }: { product: StoreProduct }) {
             <p className="mt-3 text-base text-slate-600 sm:text-lg">{product.subtitle}</p>
             <p className="mt-7 text-2xl font-black sm:text-3xl">{product.priceLabel}</p>
             <p className="mt-1 text-sm text-slate-500">Price and stock details are confirmed before an order is placed.</p>
-            <div className="mt-7"><ProductPurchasePanel product={product} /></div>
+            <div className="mt-7">{purchasePanel}</div>
             <div className="mt-7 grid grid-cols-3 gap-2 border-t border-slate-200 pt-5 text-center text-[11px] font-semibold text-slate-600 sm:text-xs">
               <div className="grid justify-items-center gap-2"><ShieldCheck className="text-red-600" size={21} /> BDMR gear</div>
               <div className="grid justify-items-center gap-2"><Truck className="text-red-600" size={21} /> Pan India delivery</div>
@@ -79,7 +77,7 @@ export function ProductDetailsPage({ product }: { product: StoreProduct }) {
           </section>
         )}
       </main>
-      <StoreFooter />
-    </div>
+    //   <StoreFooter />
+    // </div>
   );
 }

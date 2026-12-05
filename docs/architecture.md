@@ -3,11 +3,11 @@
 ## Project boundaries
 
 - `app/` contains route files, route composition and same-origin route handlers.
-- Feature implementation lives in `modules/`, grouped by dashboard, catalog, product, cart, profile, commerce, auth, about, contact and blog.
+- Feature implementation lives in `modules/`, grouped by dashboard, catalog, product, cart, profile, commerce, auth, about, contact and blog. Each feature keeps presentation under `ui/` and behavior in hooks/controllers or feature entry points outside `ui/`.
 - Shared brand, header and footer components live in `component/`; Shadcn primitives live in `components/ui/`.
 - Local presentation content remains in `lib/site-data.ts` and is independent of commerce transport models.
-- `modules/commerce/shopify` is the Shopify provider implementation. Its normalized types and `CommerceService` interface are the planned portability boundary for another client/provider.
-- `modules/auth` owns Better Auth server configuration, client helpers, the header profile menu and Shopify customer-token resolution. Shopify credentials and customer tokens stay server-side.
+- `modules/commerce/shopify` is the single Shopify integration, including Shopify types, Storefront and Customer Account GraphQL transports, BFF client and TanStack query helpers. Browser/server Storefront operations use Shopify's Storefront client; protected Customer Account operations remain server-side behind the BFF.
+- `modules/auth` owns Better Auth server configuration, client helpers, session hooks, profile-menu behavior and Shopify customer-token resolution. UI receives session state and callbacks; Shopify credentials and customer tokens stay server-side.
 - `lib/tanstack` owns the app QueryClient provider and query-key roots. Commerce queries are under the commerce module.
 
 ## Route map
@@ -28,4 +28,4 @@ Use the TanStack `CommerceHydrationBoundary` from a Server Component to prefetch
 
 ## UI conventions
 
-Prefer small feature components and reuse installed Shadcn components before creating controls. Keep styles in Tailwind utilities. API access goes through provider modules or route handlers, never directly from page components. The current storefront remains on local presentation data until the Shopify environment is configured and UI migration is explicitly performed.
+Prefer small feature components and reuse installed Shadcn components before creating controls. Keep styles in Tailwind utilities. UI components receive module-specific view models and callbacks; hooks/controllers own TanStack, Shopify API and auth interactions. Feature entry points compose the wiring with the selected UI. Routes remain focused on route data and feature composition.
