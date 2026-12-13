@@ -7,7 +7,7 @@ export type CartLineViewModel = {
   id: string;
   quantity: number;
   title: string;
-  href: string | null;
+  href: string;
   variantTitle: string;
   imageUrl: string | null;
   imageAlt: string;

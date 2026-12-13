@@ -19,7 +19,7 @@ export async function StoreFooter({mainMenu, brandDetails}: {mainMenu: MAIN_MENU
           <ul className="space-y-2 text-sm text-white/65">
             {mainMenu?.items.map((category) => (
               <li key={category.title}>
-                <Link href={`/shop/${category.url.split("/").at(-1)}`} className="hover:text-white">
+                <Link href={`/shop/${category.url}`} className="hover:text-white">
                   {category.title}
                 </Link>
               </li>

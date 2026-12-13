@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { CartProvider } from "@/modules/cart/context/CartProvider";
 import { BottomNavigation } from "@/modules/dashboard/ui/BottomNavigation";
 import "./globals.css";
@@ -14,20 +15,28 @@ export const metadata: Metadata = {
   description: "Premium cricket equipment, crafted in Meerut.",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
+async function StoreHeaderWithData() {
   const [mainMenu, brandDetails] = await Promise.all([getMainMenu(), getBrandDetails()]);
+  return <StoreHeader mainMenu={mainMenu} brandDetails={brandDetails} />;
+}
+
+async function StoreFooterWithData() {
+  const [mainMenu, brandDetails] = await Promise.all([getMainMenu(), getBrandDetails()]);
+  return <StoreFooter mainMenu={mainMenu} brandDetails={brandDetails} />;
+}
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  const header = <Suspense fallback={<div aria-hidden className="h-19 animate-pulse border-b border-white/10 bg-[#07121d]" />}><StoreHeaderWithData /></Suspense>;
+  const footer = <Suspense fallback={<div aria-hidden className="h-64 animate-pulse bg-[#07121d]" />}><StoreFooterWithData /></Suspense>;
+
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <TanstackProvider>
           <CartProvider>
-            <RouteWrapper
-          header={<StoreHeader mainMenu={mainMenu} brandDetails={brandDetails}/>}
-          footer={<StoreFooter mainMenu={mainMenu} brandDetails={brandDetails} />}
-        >
-          {children}
-        </RouteWrapper>
-            {children}
+            <Suspense fallback={<div className="min-h-screen bg-white text-slate-950">{header}{children}{footer}</div>}>
+              <RouteWrapper header={header} footer={footer}>{children}</RouteWrapper>
+            </Suspense>
             <BottomNavigation />
           </CartProvider>
         </TanstackProvider>

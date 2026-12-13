@@ -28,7 +28,7 @@ interface CategoryTileProps {
 function CategoryTile({ category }: { category: CategoryTileProps }) {
   return (
     <Link
-      href={`/shop/${category.url.split("/").at(-1)}`}
+      href={`/shop/${category.url}`}
       className="group block min-h-44 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center shadow-sm transition hover:-translate-y-0.5 hover:border-red-200 hover:shadow-md sm:min-h-48 sm:p-4"
     >
       <span className="relative mx-auto mb-2 block aspect-square w-full max-w-24 overflow-hidden sm:max-w-28">

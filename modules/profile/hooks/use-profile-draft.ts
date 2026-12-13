@@ -1,46 +1,64 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { emptyProfileDraft, type ProfileDraft } from "@/modules/profile/types";
+import { useState } from "react";
+import { commerceApi } from "@/modules/commerce/shopify";
+import type { CustomerProfileFieldError } from "@/modules/commerce/shopify";
+import { profileDraftFromCustomer, type ProfileDraft } from "@/modules/profile/types";
 
-const PROFILE_STORAGE_KEY = "bdmr-profile-draft-v1";
+function messageForFieldError(error: CustomerProfileFieldError) {
+  const field = error.field?.at(-1);
+  return field ? `${field}: ${error.message}` : error.message;
+}
 
-export function useProfileDraft() {
-  const [profile, setProfile] = useState<ProfileDraft>(emptyProfileDraft);
-  const [isReady, setIsReady] = useState(false);
+export function useProfileDraft(initialProfile: ProfileDraft) {
+  const [profile, setProfile] = useState(initialProfile);
   const [saved, setSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errors, setErrors] = useState<string[]>([]);
 
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      try {
-        const stored = window.localStorage.getItem(PROFILE_STORAGE_KEY);
-        if (stored) setProfile({ ...emptyProfileDraft, ...JSON.parse(stored) });
-      } catch {
-        // Keep the empty draft if browser storage is unavailable or invalid.
-      }
-      setIsReady(true);
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  function update<K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) {
+  function update<K extends Exclude<keyof ProfileDraft, "shipping_address" | "address_id">>(key: K, value: ProfileDraft[K]) {
     setProfile((current) => ({ ...current, [key]: value }));
     setSaved(false);
+    setErrors([]);
   }
 
   function updateAddress(key: keyof ProfileDraft["shipping_address"], value: string) {
     setProfile((current) => ({ ...current, shipping_address: { ...current.shipping_address, [key]: value } }));
     setSaved(false);
+    setErrors([]);
   }
 
-  function save() {
+  async function save() {
+    setIsSaving(true);
+    setSaved(false);
+    setErrors([]);
     try {
-      window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-      setSaved(true);
-    } catch {
-      setSaved(false);
+      const result = await commerceApi.updateCustomerProfile({
+        addressId: profile.address_id,
+        firstName: profile.first_name,
+        lastName: profile.last_name,
+        address: {
+          address1: profile.shipping_address.address,
+          address2: profile.shipping_address.address2,
+          city: profile.shipping_address.city,
+          zoneCode: profile.shipping_address.state,
+          countryCode: profile.shipping_address.country_code,
+          zip: profile.shipping_address.postal_code,
+          phoneNumber: profile.mobile,
+        },
+      });
+      setProfile(profileDraftFromCustomer(result.profile));
+      if (result.errors.length) {
+        setErrors(result.errors.map(messageForFieldError));
+      } else {
+        setSaved(true);
+      }
+    } catch (error) {
+      setErrors([error instanceof Error ? error.message : "Profile changes could not be saved."]);
+    } finally {
+      setIsSaving(false);
     }
   }
 
-  return { profile, isReady, saved, update, updateAddress, save };
+  return { profile, saved, isSaving, errors, update, updateAddress, save };
 }

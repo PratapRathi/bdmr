@@ -1,18 +1,22 @@
 import { getMainMenu } from "@/modules/commerce/shopify/server/client";
+import { shopifyCommerceService } from "@/modules/commerce/shopify/server/service";
 import { CategorySection } from "@/modules/dashboard/ui/CategorySection";
 import { FeaturedProducts } from "@/modules/dashboard/ui/FeaturedProducts";
 import { HeroBanner } from "@/modules/dashboard/ui/HeroBanner";
 import { StoreAside } from "@/modules/dashboard/ui/StoreAside";
 
 export async function LandingPage() {
-  const mainMenu = await getMainMenu();
+  const [mainMenu, featuredCollection] = await Promise.all([
+    getMainMenu(),
+    shopifyCommerceService.getCollection("featured", 12),
+  ]);
 
   return (
       <div className="mx-auto flex max-w-360 flex-col gap-5 px-0 py-0 lg:px-6 lg:py-5">
         <main className="min-w-0 overflow-hidden bg-white shadow-2xl lg:rounded-xl">
           <HeroBanner />
           {mainMenu && <CategorySection mainMenu={mainMenu} />}
-          <FeaturedProducts />
+          <FeaturedProducts products={featuredCollection?.products ?? []} />
           <div className="grid grid-cols-2 gap-px border-t bg-slate-200 px-4 py-4 text-center text-[10px] font-medium text-slate-700 sm:grid-cols-4 sm:px-8 sm:text-xs">
             <p className="py-2">◇ &nbsp; Premium Craftsmanship</p>
             <p className="py-2">♧ &nbsp; Made in India</p>

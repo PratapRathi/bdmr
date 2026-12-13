@@ -16,8 +16,8 @@
 | --- | --- |
 | `/` | modules/dashboard |
 | `/about`, `/contact` | modules/about, modules/contact |
-| `/shop/[category]` | modules/catalog |
-| `/products/[slug]` | modules/product |
+| `/shop/[category]` | modules/catalog; Shopify collection products, with subcategory selection in `?subcategory={handle}` |
+| `/products/[slug]` | modules/product; Shopify product handle only, not found for unmatched handles |
 | `/cart` | modules/cart |
 | `/account` | modules/profile |
 | `/blog`, `/blog/[slug]` | modules/blog |

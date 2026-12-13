@@ -4,7 +4,7 @@ Developer handoff for the modular, responsive frontend and its decoupled Shopify
 
 ## Current scope
 
-The frontend includes the landing page, company/contact pages, catalog and product pages, local cart/profile previews, and the cricket journal. Shopify Storefront and Customer Account service modules, TanStack SSR hydration helpers, and Better Auth customer OAuth are configured as an integration layer. Store credentials are not included; visible pages continue to use local presentation data until Shopify is connected.
+The frontend includes the landing page, company/contact pages, Shopify-backed category and handle-only product pages, a Shopify cart, a protected Shopify customer profile, and the cricket journal. Shopify Storefront and Customer Account service modules, TanStack SSR hydration helpers, and Better Auth customer OAuth are configured. Store credentials are not included in the repository.
 
 ## Documentation map
 

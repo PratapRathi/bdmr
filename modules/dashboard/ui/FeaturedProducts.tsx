@@ -1,5 +1,5 @@
-import { featuredProducts } from "@/lib/site-data";
-import { ProductCard } from "@/modules/dashboard/ui/ProductCard";
+import type { CommerceCollectionProduct } from "@/modules/commerce/shopify";
+import { ShopifyProductCard } from "@/modules/catalog/ui/ShopifyProductCard";
 import {
   Carousel,
   CarouselContent,
@@ -8,7 +8,9 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 
-export function FeaturedProducts() {
+export function FeaturedProducts({ products }: { products: CommerceCollectionProduct[] }) {
+  if (products.length === 0) return null;
+
   return (
     <section id="featured" className="bg-white px-4 pb-7 sm:px-8 sm:pb-10">
       <div className="mb-4">
@@ -17,9 +19,9 @@ export function FeaturedProducts() {
       </div>
       <Carousel aria-label="Featured BDMR products" className="relative" opts={{ align: "start", containScroll: "trimSnaps" }}>
         <CarouselContent className="ml-0">
-          {featuredProducts.map((product) => (
+          {products.map((product) => (
             <CarouselItem className="basis-[46%] pl-2 sm:basis-[31%] md:basis-[28%] lg:basis-[23%] 2xl:basis-[22%]" key={product.id}>
-              <ProductCard product={product} />
+              <ShopifyProductCard product={product} featured />
             </CarouselItem>
           ))}
         </CarouselContent>

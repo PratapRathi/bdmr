@@ -13,8 +13,12 @@ import {
 import type {
   CommerceCart,
   CommerceCollection,
+  CommerceCollectionProduct,
   CommerceProduct,
+  CommerceProductDetail,
+  CommerceProductVariant,
 } from "@/modules/commerce/shopify/shared/types";
+import { PRODUCT_DETAIL_QUERY, PRODUCT_VARIANT_QUERY } from "@/modules/commerce/shopify/graphql/operations";
 
 type GraphQLExecutor = <T>(document: DocumentNode, variables?: Record<string, unknown>) => Promise<T>;
 type EdgeConnection<T> = { nodes: T[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
@@ -22,7 +26,11 @@ type RawProduct = Omit<CommerceProduct, "images" | "variants"> & {
   images: EdgeConnection<NonNullable<CommerceProduct["featuredImage"]>>;
   variants: EdgeConnection<CommerceProduct["variants"][number]>;
 };
+type RawProductDetail = Omit<CommerceProductDetail, "media" | "mediaPageInfo"> & {
+  media: EdgeConnection<CommerceProductDetail["media"][number]>;
+};
 type RawCart = Omit<CommerceCart, "lines"> & { lines: EdgeConnection<CommerceCart["lines"][number]> };
+const DEFAULT_PRODUCT_MEDIA_PAGE_SIZE = 20;
 
 function product(raw: RawProduct): CommerceProduct {
   return { ...raw, images: raw.images.nodes, variants: raw.variants.nodes };
@@ -30,6 +38,10 @@ function product(raw: RawProduct): CommerceProduct {
 
 function cart(raw: RawCart): CommerceCart {
   return { ...raw, lines: raw.lines.nodes };
+}
+
+function productDetail(raw: RawProductDetail): CommerceProductDetail {
+  return { ...raw, media: raw.media.nodes, mediaPageInfo: raw.media.pageInfo };
 }
 
 function assertMutation<T extends { userErrors: Array<{ message: string }> }>(result: T) {
@@ -46,20 +58,38 @@ export function createStorefrontCommerceService(graphql: GraphQLExecutor) {
       const data = await graphql<{ product: RawProduct | null }>(PRODUCT_QUERY, { handle });
       return data.product ? product(data.product) : null;
     },
+    async getProductDetail(handle: string, mediaAfter?: string, mediaFirst = DEFAULT_PRODUCT_MEDIA_PAGE_SIZE) {
+      const data = await graphql<{ product: RawProductDetail | null }>(PRODUCT_DETAIL_QUERY, {
+        handle,
+        mediaFirst,
+        mediaAfter,
+      });
+      return data.product ? productDetail(data.product) : null;
+    },
+    async getProductVariant(handle: string, selectedOptions: CommerceProductVariant["selectedOptions"]) {
+      const data = await graphql<{
+        product: { variantBySelectedOptions: CommerceProductVariant | null } | null;
+      }>(PRODUCT_VARIANT_QUERY, { handle, selectedOptions });
+      return data.product?.variantBySelectedOptions ?? null;
+    },
     async listCollections({ first = 20, after }: { first?: number; after?: string } = {}) {
       const data = await graphql<{
-        collections: EdgeConnection<Omit<CommerceCollection, "products">>;
+        collections: EdgeConnection<Omit<CommerceCollection, "products" | "productsPageInfo">>;
       }>(COLLECTIONS_QUERY, { first, after });
       return data.collections;
     },
-    async getCollection(handle: string, first = 12) {
+    async getCollection(handle: string, first = 12, after?: string) {
       const data = await graphql<{
         collection:
-          | (Omit<CommerceCollection, "products"> & { products: EdgeConnection<RawProduct> })
+          | (Omit<CommerceCollection, "products" | "productsPageInfo"> & { products: EdgeConnection<CommerceCollectionProduct> })
           | null;
-      }>(COLLECTION_QUERY, { handle, first });
+      }>(COLLECTION_QUERY, { handle, first, after });
       return data.collection
-        ? { ...data.collection, products: data.collection.products.nodes.map(product) }
+        ? {
+            ...data.collection,
+            products: data.collection.products.nodes,
+            productsPageInfo: data.collection.products.pageInfo,
+          }
         : null;
     },
     async searchProducts(query: string, first = 12) {

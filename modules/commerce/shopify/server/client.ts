@@ -3,14 +3,77 @@ import { createGraphQLClient } from "@shopify/graphql-client";
 import { createStorefrontApiClient } from "@shopify/storefront-api-client";
 import { print, type DocumentNode } from "graphql";
 import { executeShopifyRequest, ShopifyApiError } from "@/modules/commerce/shopify/shared/errors";
-import { getShopifyStorefrontConfig, requireShopifyEnvironment } from "@/modules/commerce/shopify/shared/config";
+import { getShopifyStoreDomain, getShopifyStorefrontConfig } from "@/modules/commerce/shopify/shared/config";
 import { BRAND_DETAILS_QUERY, MAIN_MENU_QUERY } from "../graphql/operations";
 import { BRAND_DETAILS, MAIN_MENU } from "../shared/types";
 import { cache } from "react";
+import { getCategorySlugFromUrl } from "@/lib/utils";
 
 export { ShopifyApiError };
 
 let storefrontClient: ReturnType<typeof createStorefrontApiClient> | undefined;
+let customerApiEndpoint: { url: string; expiresAt: number } | undefined;
+let customerApiDiscovery: Promise<string> | undefined;
+
+const CUSTOMER_API_DISCOVERY_TTL = 60 * 60 * 1000;
+
+async function discoverCustomerApiEndpoint(): Promise<string> {
+  const storeDomain = getShopifyStoreDomain();
+
+  let response: Response;
+  try {
+    response = await fetch(`https://${storeDomain}/.well-known/customer-account-api`, { cache: "no-store" });
+  } catch {
+    throw new ShopifyApiError("Could not discover the Shopify Customer Account API endpoint", 503);
+  }
+
+  if (!response.ok) {
+    throw new ShopifyApiError("Could not discover the Shopify Customer Account API endpoint", 503);
+  }
+
+  let discovery: unknown;
+  try {
+    discovery = await response.json();
+  } catch {
+    throw new ShopifyApiError("Shopify returned an invalid Customer Account API discovery response", 503);
+  }
+
+  if (
+    typeof discovery !== "object" ||
+    discovery === null ||
+    !("graphql_api" in discovery) ||
+    typeof discovery.graphql_api !== "string"
+  ) {
+    throw new ShopifyApiError("Shopify returned an invalid Customer Account API discovery response", 503);
+  }
+
+  try {
+    const endpoint = new URL(discovery.graphql_api);
+    if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) {
+      throw new Error("Invalid Customer Account API endpoint");
+    }
+    return endpoint.toString();
+  } catch {
+    throw new ShopifyApiError("Shopify returned an invalid Customer Account API endpoint", 503);
+  }
+}
+
+async function getCustomerApiEndpoint(): Promise<string> {
+  if (customerApiEndpoint && customerApiEndpoint.expiresAt > Date.now()) return customerApiEndpoint.url;
+
+  if (!customerApiDiscovery) {
+    customerApiDiscovery = discoverCustomerApiEndpoint()
+      .then((url) => {
+        customerApiEndpoint = { url, expiresAt: Date.now() + CUSTOMER_API_DISCOVERY_TTL };
+        return url;
+      })
+      .finally(() => {
+        customerApiDiscovery = undefined;
+      });
+  }
+
+  return customerApiDiscovery;
+}
 
 function getStorefrontClient() {
   if (!storefrontClient) {
@@ -36,24 +99,15 @@ export async function customerGraphQL<T>(
   document: DocumentNode,
   variables: Record<string, unknown> = {},
 ): Promise<T> {
-  const endpoint = requireShopifyEnvironment(
-    "SHOPIFY_CUSTOMER_ACCOUNT_API_URL",
-    process.env.SHOPIFY_CUSTOMER_ACCOUNT_API_URL,
-  );
-
-  try {
-    const endpointUrl = new URL(endpoint);
-    if (endpointUrl.protocol !== "https:") {
-      throw new ShopifyApiError("SHOPIFY_CUSTOMER_ACCOUNT_API_URL must use HTTPS", 503);
-    }
-  } catch (error) {
-    if (error instanceof ShopifyApiError) throw error;
-    throw new ShopifyApiError("SHOPIFY_CUSTOMER_ACCOUNT_API_URL must be a valid HTTPS URL", 503);
-  }
+  const endpoint = await getCustomerApiEndpoint();
 
   const client = createGraphQLClient({
     url: endpoint,
-    headers: { Authorization: `Bearer ${accessToken}` },
+    headers: {
+      Authorization: accessToken,
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
     retries: 0,
   });
 
@@ -64,7 +118,7 @@ export async function customerGraphQL<T>(
 
 export const getMainMenu = cache(async (handle = "main-menu") => {
     const result = await storefrontGraphQL<{menu: MAIN_MENU | null}>(MAIN_MENU_QUERY, { handle });
-  return result.menu;
+    return result.menu? getCategorySlugFromUrl(result.menu): null;
 });
 
 export const getBrandDetails = cache(async () => {

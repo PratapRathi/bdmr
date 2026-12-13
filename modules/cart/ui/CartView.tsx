@@ -45,18 +45,12 @@ export function CartView({ cart, isLoading, isUpdating, error, onQuantityChange,
               return (
                 <Card key={line.id} className="rounded-2xl border-slate-200 py-0 shadow-none">
                   <CardContent className="grid grid-cols-[88px_1fr] gap-4 p-3 sm:grid-cols-[112px_1fr] sm:p-4">
-                    {line.href ? (
-                      <Link href={line.href} className="relative aspect-square overflow-hidden rounded-xl bg-slate-50">
-                        {line.imageUrl && <Image src={line.imageUrl} alt={line.imageAlt} fill unoptimized sizes="112px" className="object-contain p-2" />}
-                      </Link>
-                    ) : (
-                      <div className="relative aspect-square overflow-hidden rounded-xl bg-slate-50">
-                        {line.imageUrl && <Image src={line.imageUrl} alt={line.imageAlt} fill unoptimized sizes="112px" className="object-contain p-2" />}
-                      </div>
-                    )}
+                    <Link href={line.href} className="relative aspect-square overflow-hidden rounded-xl bg-slate-50">
+                      {line.imageUrl && <Image src={line.imageUrl} alt={line.imageAlt} fill unoptimized sizes="112px" className="object-contain p-2" />}
+                    </Link>
                     <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
                       <div className="min-w-0">
-                        {line.href ? <Link href={line.href} className="line-clamp-2 font-bold hover:text-red-700">{line.title}</Link> : <p className="line-clamp-2 font-bold">{line.title}</p>}
+                        <Link href={line.href} className="line-clamp-2 font-bold hover:text-red-700">{line.title}</Link>
                         <p className="mt-1 truncate text-xs text-slate-500">{line.variantTitle}</p>
                         <p className="mt-2 text-sm font-extrabold">{formatMoney(line.unitPrice)}</p>
                       </div>

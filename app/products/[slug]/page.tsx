@@ -1,27 +1,41 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { storeProducts } from "@/lib/site-data";
-import { ProductDetailsFeature } from "@/modules/product/ProductDetailsFeature";
-
-export function generateStaticParams() {
-  return storeProducts.map(({ id }) => ({ slug: id }));
-}
+import { Suspense } from "react";
+import { getShopifyProductDetailByHandle } from "@/modules/commerce/shopify/server/service";
+import { ShopifyProductDetailsFeature } from "@/modules/product/ShopifyProductDetailsFeature";
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const product = storeProducts.find((item) => item.id === slug);
-  if (!product) return { title: "Product not found | BDMR Cricket" };
+  const product = await getShopifyProductDetailByHandle(slug);
+  if (!product) notFound();
+
+  const title = product.seo.title || `${product.title} | BDMR Cricket`;
+  const description = product.seo.description || product.description;
+  const image = product.featuredImage?.url ?? product.media.find((media) => media.previewImage)?.previewImage?.url;
 
   return {
-    title: `${product.name} | BDMR Cricket`,
-    description: product.description,
-    openGraph: { title: product.name, description: product.description, type: "website", images: [product.image] },
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "website",
+      images: image ? [image] : [],
+    },
   };
 }
 
-export default async function ProductRoute({ params }: PageProps<"/products/[slug]">) {
+async function ProductRouteContent({ params }: { params: PageProps<"/products/[slug]">["params"] }) {
   const { slug } = await params;
-  const product = storeProducts.find((item) => item.id === slug);
+  const product = await getShopifyProductDetailByHandle(slug);
   if (!product) notFound();
-  return <ProductDetailsFeature product={product} />;
+  return <ShopifyProductDetailsFeature product={product} />;
+}
+
+export default function ProductRoute(props: PageProps<"/products/[slug]">) {
+  return (
+    <Suspense fallback={<div aria-label="Loading product" className="mx-auto min-h-screen max-w-6xl animate-pulse px-4 py-8 sm:px-8"><div className="aspect-square rounded-3xl bg-slate-100" /></div>}>
+      <ProductRouteContent params={props.params} />
+    </Suspense>
+  );
 }

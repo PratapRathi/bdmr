@@ -7,7 +7,6 @@ import { commerceQueries } from "@/modules/commerce/shopify/client/queries";
 import { commerceKeys } from "@/lib/tanstack/query-keys";
 import type { CommerceCart } from "@/modules/commerce/shopify/shared/types";
 import type { CartViewModel } from "@/modules/cart/types";
-import { storeProducts } from "@/lib/site-data";
 
 const CART_ID_STORAGE_KEY = "bdmr-shopify-cart-id-v1";
 
@@ -36,12 +35,11 @@ function toCartViewModel(cart: CommerceCart): CartViewModel {
     subtotal: cart.cost.subtotalAmount,
     total: cart.cost.totalAmount,
     lines: cart.lines.map((line) => {
-      const localProduct = storeProducts.find((product) => product.commerceIds?.productId === line.merchandise.product.id || product.commerceIds?.variantId === line.merchandise.id);
       return {
         id: line.id,
         quantity: line.quantity,
         title: line.merchandise.product.title,
-        href: localProduct ? `/products/${localProduct.id}` : null,
+        href: `/products/${line.merchandise.product.handle}`,
         variantTitle: line.merchandise.title,
         imageUrl: line.merchandise.product.featuredImage?.url ?? null,
         imageAlt: line.merchandise.product.featuredImage?.altText ?? line.merchandise.product.title,

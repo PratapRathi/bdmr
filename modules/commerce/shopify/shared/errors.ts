@@ -21,7 +21,7 @@ type ShopifyGraphQLResponse<T> = {
 export function unwrapShopifyResponse<T>(response: ShopifyGraphQLResponse<T>): T {
   if (response.errors) {
     const responseStatus = response.errors.networkStatusCode ?? 502;
-    const status = responseStatus === 401 || responseStatus < 400 ? 502 : responseStatus;
+    const status = responseStatus < 400 ? 502 : responseStatus;
     const graphQLError = response.errors.graphQLErrors
       ?.map((error) => error.message)
       .filter(Boolean)

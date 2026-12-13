@@ -13,9 +13,10 @@ type ProductPurchasePanelProps = {
   error: string | null;
   onAdd: () => void;
   purchaseNote: string;
+  disabledReason?: string | null;
 };
 
-export function ProductPurchasePanel({ quantity, setQuantity, added, canAdd, isAdding, error, onAdd, purchaseNote }: ProductPurchasePanelProps) {
+export function ProductPurchasePanel({ quantity, setQuantity, added, canAdd, isAdding, error, onAdd, purchaseNote, disabledReason }: ProductPurchasePanelProps) {
   return (
     <div className="grid gap-4">
       <div className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3">
@@ -33,7 +34,7 @@ export function ProductPurchasePanel({ quantity, setQuantity, added, canAdd, isA
         {added ? <Check /> : <ShoppingBag />}
         {isAdding ? "Updating cart…" : added ? "Added to cart" : "Add to cart"}
       </Button>
-      {!canAdd && <p className="text-center text-xs text-amber-700">This product is not linked to a Shopify variant yet.</p>}
+      {!canAdd && disabledReason && <p className="text-center text-xs text-amber-700" role="status">{disabledReason}</p>}
       {error && <p className="text-center text-xs text-red-600" role="alert">{error}</p>}
       {added && <Link href="/cart" className="text-center text-sm font-semibold text-red-700 underline-offset-4 hover:underline">View cart</Link>}
       <p className="text-center text-xs leading-relaxed text-slate-500">{purchaseNote}</p>

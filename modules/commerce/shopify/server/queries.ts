@@ -28,10 +28,10 @@ export const serverCommerceQueries = {
       queryKey: commerceKeys.collectionList(input),
       queryFn: () => shopifyCommerceService.listCollections(input),
     }),
-  collection: (handle: string) =>
+  collection: (handle: string, first = 12, after?: string) =>
     queryOptions({
-      queryKey: commerceKeys.collection(handle),
-      queryFn: () => shopifyCommerceService.getCollection(handle),
+      queryKey: commerceKeys.collection(handle, first, after),
+      queryFn: () => shopifyCommerceService.getCollection(handle, first, after),
     }),
   search: (term: string) =>
     queryOptions({ queryKey: commerceKeys.search(term), queryFn: () => shopifyCommerceService.searchProducts(term) }),

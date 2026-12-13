@@ -8,6 +8,36 @@ export type CommerceVariant = {
   price: Money;
   selectedOptions: Array<{ name: string; value: string }>;
 };
+export type CommerceProductVariant = CommerceVariant & {
+  compareAtPrice: Money | null;
+  image: CommerceImage | null;
+  requiresComponents: boolean;
+};
+export type CommerceProductOptionValue = {
+  id: string;
+  name: string;
+  swatch: { color: string | null; image: CommerceImage | null } | null;
+};
+export type CommerceProductOption = {
+  name: string;
+  optionValues: CommerceProductOptionValue[];
+};
+type CommerceMediaBase = {
+  id: string;
+  alt: string | null;
+  previewImage: CommerceImage | null;
+};
+export type CommerceProductMedia =
+  | (CommerceMediaBase & { mediaContentType: "IMAGE"; image: CommerceImage | null })
+  | (CommerceMediaBase & {
+      mediaContentType: "VIDEO";
+      sources: Array<{ url: string; mimeType: string | null; format: string; width: number; height: number }>;
+    })
+  | (CommerceMediaBase & { mediaContentType: "EXTERNAL_VIDEO"; embedUrl: string; originUrl: string; host: string })
+  | (CommerceMediaBase & {
+      mediaContentType: "MODEL_3D";
+      sources: Array<{ url: string; mimeType: string | null; format: string; filesize: number }>;
+    });
 export type CommerceProduct = {
   id: string;
   handle: string;
@@ -22,13 +52,37 @@ export type CommerceProduct = {
   variants: CommerceVariant[];
   tags: string[];
 };
+export type CommerceProductDetail = {
+  id: string;
+  handle: string;
+  title: string;
+  description: string;
+  descriptionHtml: string;
+  vendor: string;
+  productType: string;
+  availableForSale: boolean;
+  requiresSellingPlan: boolean;
+  featuredImage: CommerceImage | null;
+  priceRange: { minVariantPrice: Money; maxVariantPrice: Money };
+  media: CommerceProductMedia[];
+  mediaPageInfo: PageInfo;
+  options: CommerceProductOption[];
+  selectedVariant: CommerceProductVariant | null;
+  seo: { title: string | null; description: string | null };
+  tags: string[];
+};
+export type CommerceCollectionProduct = Pick<CommerceProduct, "id" | "handle" | "title" | "tags" | "featuredImage"> & {
+  priceRange: { maxVariantPrice: Money };
+};
+export type PageInfo = { hasNextPage: boolean; endCursor: string | null };
 export type CommerceCollection = {
   id: string;
   handle: string;
   title: string;
   description: string;
   image: CommerceImage | null;
-  products: CommerceProduct[];
+  products: CommerceCollectionProduct[];
+  productsPageInfo: PageInfo;
 };
 export type CommerceCartLine = {
   id: string;
@@ -50,7 +104,9 @@ export type CustomerAddress = {
   address1: string;
   address2: string | null;
   city: string;
+  zoneCode: string | null;
   province: string;
+  countryCode: string;
   country: string;
   zip: string;
   phoneNumber: string | null;
@@ -63,6 +119,21 @@ export type CustomerProfile = {
   phoneNumber: string | null;
   defaultAddress: CustomerAddress | null;
 };
+export type CustomerProfileUpdateInput = {
+  firstName: string;
+  lastName: string;
+  addressId: string | null;
+  address: {
+    address1: string;
+    address2: string;
+    city: string;
+    zoneCode: string;
+    countryCode: string;
+    zip: string;
+    phoneNumber: string;
+  };
+};
+export type CustomerProfileFieldError = { field: string[] | null; message: string; code?: string };
 export type CustomerOrder = {
   id: string;
   number: number;
@@ -71,7 +142,7 @@ export type CustomerOrder = {
   fulfillmentStatus: string | null;
   totalPrice: Money;
 };
-export type Connection<T> = { nodes: T[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
+export type Connection<T> = { nodes: T[]; pageInfo: PageInfo };
 export type CommerceRecordReference = { productId?: string; variantId?: string; categoryId?: string };
 
 /** <============================= API Response Types =============================> */

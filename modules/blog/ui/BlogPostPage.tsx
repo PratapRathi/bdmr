@@ -42,7 +42,7 @@ export function BlogPostPage({ slug }: { slug: string }) {
               <time dateTime={post.publishedAt}>{post.publishedDateLabel}</time><span aria-hidden="true">·</span><span>{post.readingTime}</span>
             </div>
           </header>
-          <div className="relative mt-8 aspect-[16/7] overflow-hidden rounded-2xl bg-slate-100">
+          <div className="relative mt-8 aspect-16/7 overflow-hidden rounded-2xl bg-slate-100">
             <Image src={post.image} alt={post.imageAlt} fill priority sizes="(max-width: 768px) 100vw, 960px" className="object-contain p-10 sm:p-16" />
           </div>
           <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
