@@ -1,5 +1,7 @@
 import type {
   Connection,
+  CartAction,
+  CartSnapshot,
   CustomerAddress,
   CustomerOrder,
   CustomerProfile,
@@ -41,7 +43,14 @@ async function updateCustomerProfile(input: CustomerProfileUpdateInput): Promise
 const storefrontService = createStorefrontCommerceService(storefrontGraphQL);
 
 export const commerceApi = {
-  ...storefrontService,
+  listProducts: storefrontService.listProducts,
+  getProduct: storefrontService.getProduct,
+  getProductDetail: storefrontService.getProductDetail,
+  getProductVariant: storefrontService.getProductVariant,
+  listCollections: storefrontService.listCollections,
+  getCollection: storefrontService.getCollection,
+  searchProducts: storefrontService.searchProducts,
+  cart: requestCart,
   customerProfile: () => requestCustomer<CustomerProfile>("profile"),
   updateCustomerProfile,
   customerOrders: (after?: string) =>
@@ -49,3 +58,28 @@ export const commerceApi = {
   customerAddresses: (after?: string) =>
     requestCustomer<Connection<CustomerAddress>>(`addresses${after ? `?after=${encodeURIComponent(after)}` : ""}`),
 };
+
+// Serialize load/merge/mutations within a tab and, where available, between tabs.
+let cartQueue: Promise<unknown> = Promise.resolve();
+function requestCart(scope: string, action: CartAction): Promise<CartSnapshot> {
+  const perform = async () => {
+    let legacyCartId: string | undefined;
+    if (action.action === "load") {
+      try { legacyCartId = localStorage.getItem("bdmr-shopify-cart-id-v1") || undefined; } catch { /* Storage may be disabled. */ }
+    }
+    const response = await fetch("/api/commerce/cart", {
+      method: "POST", credentials: "same-origin", cache: "no-store",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify({ ...action, scope, ...(legacyCartId ? { legacyCartId } : {}) }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Your cart could not be updated. Please try again.");
+    if (legacyCartId) { try { localStorage.removeItem("bdmr-shopify-cart-id-v1"); } catch { /* Storage may be disabled. */ } }
+    return data as CartSnapshot;
+  };
+  const run = async () => typeof navigator !== "undefined" && navigator.locks
+    ? navigator.locks.request("bdmr-cart", perform) : perform();
+  const next = cartQueue.then(run, run);
+  cartQueue = next.catch(() => undefined);
+  return next;
+}

@@ -6,15 +6,17 @@ import { LogIn, LogOut, UserRound } from "lucide-react";
 
 type ProfileMenuProps = {
   isPending: boolean;
+  isSessionUnknown: boolean;
   isSignedIn: boolean;
   name: string | null;
   email: string | null;
   error: string | null;
   onLogin: () => void;
   onLogout: () => Promise<void>;
+  onRetrySession: () => Promise<void>;
 };
 
-export function ProfileMenu({ isPending, isSignedIn, name, email, error, onLogin, onLogout }: ProfileMenuProps) {
+export function ProfileMenu({ isPending, isSessionUnknown, isSignedIn, name, email, error, onLogin, onLogout, onRetrySession }: ProfileMenuProps) {
   const menuRef = useRef<HTMLDetailsElement>(null);
 
   return (
@@ -27,7 +29,16 @@ export function ProfileMenu({ isPending, isSignedIn, name, email, error, onLogin
       </summary>
       <div className="absolute right-0 top-12 z-50 w-64 rounded-xl border border-slate-200 bg-white p-3 text-slate-900 shadow-2xl">
         {isPending ? (
-          <p className="px-3 py-2 text-sm text-slate-500" role="status">Checking your account…</p>
+          <div className="px-3 py-2">
+            <p className="text-sm text-slate-600" role="status">
+              {isSessionUnknown ? "We couldn’t verify your account session." : "Checking your account…"}
+            </p>
+            {isSessionUnknown && (
+              <button className="mt-2 text-sm font-semibold text-red-700 underline-offset-4 hover:underline" onClick={() => void onRetrySession()} type="button">
+                Check again
+              </button>
+            )}
+          </div>
         ) : isSignedIn ? (
           <>
             <div className="border-b border-slate-100 px-3 pb-3">

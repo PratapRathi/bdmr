@@ -5,9 +5,37 @@ import type { CommerceProductDetail } from "@/modules/commerce/shopify/shared/ty
 import { ShopifyProductExperience } from "@/modules/product/ShopifyProductExperience";
 import { sanitizeShopifyDescription } from "@/modules/product/lib/sanitize-shopify-description";
 
-export function ShopifyProductDetailsFeature({ product }: { product: CommerceProductDetail }) {
-  const safeDescription = sanitizeShopifyDescription(product.descriptionHtml || "");
+function productMetafieldLabel(key: string) {
+  return key.replace(/[_-]+/g, " ").replace(/\b\p{L}/gu, (character) => character.toUpperCase());
+}
 
+function productMetafieldValue(type: string, value: string) {
+  if (!type.startsWith("list.") && type !== "json" && type !== "rich_text_field") return value;
+
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.map((item) => String(item)).join(", ");
+    if (type === "rich_text_field" && parsed && typeof parsed === "object") {
+      const text = (node: unknown): string => {
+        if (!node || typeof node !== "object") return "";
+        const record = node as Record<string, unknown>;
+        const ownText = typeof record.value === "string" && record.type === "text" ? record.value : "";
+        const children = Array.isArray(record.children) ? record.children.map(text).filter(Boolean).join("") : "";
+        const content = Array.isArray(record.children) ? children : ownText;
+        return record.type === "paragraph" || record.type === "heading" || record.type === "list-item" ? `${content}\n` : content;
+      };
+      return text(parsed).trim();
+    }
+    if (type === "json") return JSON.stringify(parsed, null, 2);
+  } catch {
+    return value;
+  }
+
+  return value;
+}
+
+export function ShopifyProductDetailsFeature({ product, countryCode }: { product: CommerceProductDetail; countryCode: string }) {
+  const safeDescription = sanitizeShopifyDescription(product.descriptionHtml || "");
   return (
     <main>
       <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-8 sm:pt-8">
@@ -15,7 +43,7 @@ export function ShopifyProductDetailsFeature({ product }: { product: CommercePro
           <ArrowLeft size={16} /> Back to shop
         </Link>
       </div>
-      <ShopifyProductExperience key={product.id} product={product} />
+      <ShopifyProductExperience key={product.id} product={product} countryCode={countryCode} />
       <div className="mx-auto grid max-w-6xl gap-6 px-4 pb-12 sm:px-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
         <div className="grid grid-cols-3 gap-2 border-t border-slate-200 py-5 text-center text-[11px] font-semibold text-slate-600 sm:text-xs lg:col-start-2">
           <div className="grid justify-items-center gap-2"><ShieldCheck className="text-red-600" size={21} /> BDMR gear</div>
@@ -38,6 +66,21 @@ export function ShopifyProductDetailsFeature({ product }: { product: CommercePro
               <div><dt className="text-slate-500">Availability</dt><dd className="mt-0.5 font-semibold">Availability varies by selected option.</dd></div>
               <div><dt className="text-slate-500">Brand</dt><dd className="mt-0.5 font-semibold">{product.vendor || "BDMR"}</dd></div>
             </dl>
+            {product.metafields.length > 0 && (
+              <section className="mt-7 border-t border-slate-100 pt-5" aria-labelledby="product-metafields-heading">
+                <h3 id="product-metafields-heading" className="text-lg font-bold">Product details</h3>
+                <dl className="mt-3 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+                  {product.metafields.map((metafield) => (
+                    <div key={`${metafield.namespace}.${metafield.key}`} className="min-w-0">
+                      <dt className="text-xs font-medium text-slate-500">{productMetafieldLabel(metafield.key)}</dt>
+                      <dd className="mt-1 whitespace-pre-wrap break-words text-sm font-semibold text-slate-800">
+                        {productMetafieldValue(metafield.type, metafield.value)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
           </CardContent>
         </Card>
       </div>

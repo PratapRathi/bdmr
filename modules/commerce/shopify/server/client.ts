@@ -7,11 +7,13 @@ import { getShopifyStoreDomain, getShopifyStorefrontConfig } from "@/modules/com
 import { BRAND_DETAILS_QUERY, MAIN_MENU_QUERY } from "../graphql/operations";
 import { BRAND_DETAILS, MAIN_MENU } from "../shared/types";
 import { cache } from "react";
+import { isIP } from "node:net";
 import { getCategorySlugFromUrl } from "@/lib/utils";
 
 export { ShopifyApiError };
 
 let storefrontClient: ReturnType<typeof createStorefrontApiClient> | undefined;
+let cartClient: ReturnType<typeof createStorefrontApiClient> | undefined;
 let customerApiEndpoint: { url: string; expiresAt: number } | undefined;
 let customerApiDiscovery: Promise<string> | undefined;
 
@@ -92,6 +94,22 @@ function getStorefrontClient() {
 
 export function storefrontGraphQL<T>(document: DocumentNode, variables: Record<string, unknown> = {}) {
   return executeShopifyRequest(() => getStorefrontClient().request<T>(print(document), { variables }));
+}
+
+// Cart mutations must not be automatically retried: an ambiguous response may have applied already.
+export function createCartGraphQL(requestHeaders: Headers) {
+  const buyerIp = requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || requestHeaders.get("x-real-ip") || "";
+  const buyerHeaders = isIP(buyerIp) ? { "Shopify-Storefront-Buyer-IP": buyerIp } : undefined;
+  if (!cartClient) {
+    const config = getShopifyStorefrontConfig();
+    const privateAccessToken = process.env.SHOPIFY_STOREFRONT_PRIVATE_ACCESS_TOKEN;
+    cartClient = createStorefrontApiClient({
+      storeDomain: config.storeDomain, apiVersion: config.apiVersion, retries: 0,
+      ...(privateAccessToken ? { privateAccessToken } : { publicAccessToken: config.accessToken }),
+    });
+  }
+  return <T>(document: DocumentNode, variables: Record<string, unknown> = {}) =>
+    executeShopifyRequest(() => cartClient!.request<T>(print(document), { variables, headers: buyerHeaders }));
 }
 
 export async function customerGraphQL<T>(

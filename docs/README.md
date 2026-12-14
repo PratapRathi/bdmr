@@ -11,5 +11,7 @@ The frontend includes the landing page, company/contact pages, Shopify-backed ca
 - `architecture.md` — project boundaries, routes and shared UI conventions.
 - `landing-page.md` — landing sections, image assets and responsive behavior.
 - `blog.md` — article data, routes and content editing.
-- `product-cart-profile.md` — current product, local cart and profile modules.
+- `product-cart-profile.md` — current product, Shopify cart and profile modules.
 - `commerce-integration.md` — Shopify service, APIs, auth, configuration and hydration patterns.
+
+- `cart-checkout.md` — guest/account cart lifecycle, Shopify persistence setup, checkout and regression checks.

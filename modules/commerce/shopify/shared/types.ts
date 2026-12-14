@@ -13,6 +13,9 @@ export type CommerceProductVariant = CommerceVariant & {
   image: CommerceImage | null;
   requiresComponents: boolean;
 };
+export type CommerceVariantAvailability = Pick<CommerceVariant, "id" | "title" | "availableForSale" | "price"> & {
+  productTitle: string;
+};
 export type CommerceProductOptionValue = {
   id: string;
   name: string;
@@ -21,6 +24,12 @@ export type CommerceProductOptionValue = {
 export type CommerceProductOption = {
   name: string;
   optionValues: CommerceProductOptionValue[];
+};
+export type CommerceProductMetafield = {
+  namespace: string;
+  key: string;
+  type: string;
+  value: string;
 };
 type CommerceMediaBase = {
   id: string;
@@ -67,6 +76,7 @@ export type CommerceProductDetail = {
   media: CommerceProductMedia[];
   mediaPageInfo: PageInfo;
   options: CommerceProductOption[];
+  metafields: CommerceProductMetafield[];
   selectedVariant: CommerceProductVariant | null;
   seo: { title: string | null; description: string | null };
   tags: string[];
@@ -84,19 +94,38 @@ export type CommerceCollection = {
   products: CommerceCollectionProduct[];
   productsPageInfo: PageInfo;
 };
+export type CartLineInput = { merchandiseId: string; quantity: number; attributes?: Array<{ key: string; value: string }>; sellingPlanId?: string | null };
+export type CartBuyerInput = { customerAccessToken?: string | null; email?: string | null; countryCode?: string | null };
+export type CartWarning = { code: string; message: string; target?: string | null };
 export type CommerceCartLine = {
+  attributes: Array<{ key: string; value: string }>;
   id: string;
   quantity: number;
-  merchandise: CommerceVariant & { product: Pick<CommerceProduct, "id" | "handle" | "title" | "featuredImage"> };
+  sellingPlanId: string | null;
+  merchandise: CommerceVariant & { image: CommerceImage | null; product: Pick<CommerceProduct, "id" | "handle" | "title" | "featuredImage"> };
   cost: { amountPerQuantity: Money; subtotalAmount: Money; totalAmount: Money };
 };
 export type CommerceCart = {
   id: string;
   checkoutUrl: string;
+  buyerIdentity: { countryCode: string | null; email: string | null; customer: { id: string } | null };
+  warnings: CartWarning[];
   totalQuantity: number;
   cost: { subtotalAmount: Money; totalAmount: Money; totalTaxAmount: Money | null };
   lines: CommerceCartLine[];
 };
+export type CartSnapshot = {
+  cart: Omit<CommerceCart, "id" | "checkoutUrl" | "buyerIdentity"> | null;
+  owner: "guest" | "customer";
+  notices: string[];
+  checkoutUrl?: string;
+};
+export type CartAction =
+  | { action: "load"; legacyCartId?: string }
+  | { action: "add"; variantId: string; quantity: number }
+  | { action: "update"; lineId: string; quantity: number }
+  | { action: "remove"; lineId: string }
+  | { action: "checkout" };
 export type CustomerAddress = {
   id: string;
   firstName: string | null;

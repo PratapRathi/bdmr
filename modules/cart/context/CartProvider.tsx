@@ -1,157 +1,155 @@
 "use client";
 
-import { createContext, useCallback, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { commerceMutations } from "@/modules/commerce/shopify/client/mutations";
 import { commerceQueries } from "@/modules/commerce/shopify/client/queries";
 import { commerceKeys } from "@/lib/tanstack/query-keys";
-import type { CommerceCart } from "@/modules/commerce/shopify/shared/types";
+import { useSession, signInWithShopify } from "@/modules/auth/client/auth-client";
+import type { CartAction, CartSnapshot } from "@/modules/commerce/shopify/shared/types";
 import type { CartViewModel } from "@/modules/cart/types";
 
-const CART_ID_STORAGE_KEY = "bdmr-shopify-cart-id-v1";
-
+const CHANGE_KEY = "bdmr-cart-changed-v2";
 export type CartContextValue = {
   cart: CartViewModel | null;
   isReady: boolean;
   isLoading: boolean;
   isUpdating: boolean;
+  isMutationPending: boolean;
+  isRefreshing: boolean;
+  isSignedIn: boolean;
+  isSessionUnknown: boolean;
   error: string | null;
+  warning: string | null;
+  notices: string[];
   addItem: (variantId: string, quantity?: number) => Promise<void>;
   setQuantity: (lineId: string, quantity: number) => Promise<void>;
   removeItem: (lineId: string) => Promise<void>;
-  checkout: () => void;
+  checkout: () => Promise<void>;
+  refresh: () => void;
+  retrySession: () => Promise<void>;
+  login: () => Promise<void>;
 };
-
 export const CartContext = createContext<CartContextValue | null>(null);
+const errorMessage = (error: unknown) => error instanceof Error ? error.message : "Your cart could not be updated. Please try again.";
 
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : "Your cart could not be updated. Please try again.";
-}
-
-function toCartViewModel(cart: CommerceCart): CartViewModel {
+function toCartViewModel(cart: NonNullable<CartSnapshot["cart"]>): CartViewModel {
   return {
-    checkoutUrl: cart.checkoutUrl,
-    totalCount: cart.totalQuantity,
-    subtotal: cart.cost.subtotalAmount,
-    total: cart.cost.totalAmount,
-    lines: cart.lines.map((line) => {
-      return {
-        id: line.id,
-        quantity: line.quantity,
-        title: line.merchandise.product.title,
-        href: `/products/${line.merchandise.product.handle}`,
-        variantTitle: line.merchandise.title,
-        imageUrl: line.merchandise.product.featuredImage?.url ?? null,
-        imageAlt: line.merchandise.product.featuredImage?.altText ?? line.merchandise.product.title,
-        unitPrice: line.cost.amountPerQuantity,
-        lineTotal: line.cost.totalAmount,
-      };
-    }),
+    totalCount: cart.totalQuantity, subtotal: cart.cost.subtotalAmount, total: cart.cost.totalAmount,
+    lines: cart.lines.map((line) => ({
+      id: line.id, quantity: line.quantity, title: line.merchandise.product.title,
+      href: `/products/${line.merchandise.product.handle}`, variantTitle: line.merchandise.title,
+      imageUrl: (line.merchandise.image ?? line.merchandise.product.featuredImage)?.url ?? null,
+      imageAlt: (line.merchandise.image ?? line.merchandise.product.featuredImage)?.altText ?? line.merchandise.product.title,
+      unitPrice: line.cost.amountPerQuantity, lineTotal: line.cost.totalAmount,
+    })),
   };
 }
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const session = useSession();
+  const sessionResolved = !session.isPending && !session.isRefetching && !session.error;
+  const reportedScope = session.data?.user.id ?? "guest";
+  const [verifiedScope, setVerifiedScope] = useState<string | null>(null);
+  // Keep the last confirmed scope while a later session check is pending or fails.
+  if (sessionResolved && verifiedScope !== reportedScope) setVerifiedScope(reportedScope);
+  const scope = sessionResolved ? reportedScope : verifiedScope ?? "guest";
+  const scopeMatchesSession = sessionResolved && scope === reportedScope;
+  const refetchSession = session.refetch;
   const queryClient = useQueryClient();
-  const [cartId, setCartId] = useState("");
-  const [isReady, setIsReady] = useState(false);
-  const [isUpdating, setIsUpdating] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const createCartMutation = useMutation(commerceMutations.createCart());
-  const addCartLinesMutation = useMutation(commerceMutations.addCartLines());
-  const updateCartLinesMutation = useMutation(commerceMutations.updateCartLines());
-  const removeCartLinesMutation = useMutation(commerceMutations.removeCartLines());
-  const cartQuery = useQuery({
-    ...commerceQueries.cart(cartId),
-    enabled: isReady && Boolean(cartId),
-  });
+  const [actionError, setActionError] = useState<{ scope: string; message: string } | null>(null);
+  const [actionWarning, setActionWarning] = useState<{ scope: string; message: string } | null>(null);
+  const busy = useRef(false);
+  const mutation = useMutation(commerceMutations.cart(scope));
+  const cartQuery = useQuery({ ...commerceQueries.cart(scope), enabled: scopeMatchesSession });
+  const previousScope = useRef(scope);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      try {
-        setCartId(window.localStorage.getItem(CART_ID_STORAGE_KEY) ?? "");
-      } catch {
-        setCartId("");
-      }
-      setIsReady(true);
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  const storeCartId = useCallback((id: string) => {
-    setCartId(id);
-    try {
-      window.localStorage.setItem(CART_ID_STORAGE_KEY, id);
-    } catch {
-      // Keep the Shopify cart usable for this browser session if storage is unavailable.
+    if (previousScope.current !== scope) {
+      queryClient.removeQueries({ queryKey: commerceKeys.cart(previousScope.current) });
+      queryClient.removeQueries({ queryKey: commerceKeys.customer() });
+      setActionWarning(null);
+      previousScope.current = scope;
     }
-  }, []);
+  }, [scope, queryClient]);
 
-  const refreshCart = useCallback(async (id: string) => {
-    await queryClient.invalidateQueries({ queryKey: commerceKeys.cart(id) });
-  }, [queryClient]);
+  useEffect(() => {
+    const refresh = () => { if (!document.hidden) void queryClient.invalidateQueries({ queryKey: commerceKeys.cart(scope) }); };
+    const storage = (event: StorageEvent) => { if (event.key === CHANGE_KEY) refresh(); };
+    const pageShow = (event: PageTransitionEvent) => { if (event.persisted) refresh(); };
+    window.addEventListener("storage", storage);
+    window.addEventListener("pageshow", pageShow);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("storage", storage);
+      window.removeEventListener("pageshow", pageShow);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [scope, queryClient]);
 
-  const runAction = useCallback(async (action: () => Promise<void>) => {
+  const runAction = async (input: CartAction) => {
+    if (!scopeMatchesSession) throw new Error("Please wait while we verify your account session.");
+    if (busy.current || cartQuery.isFetching) throw new Error("Please wait for your cart to finish updating.");
+    busy.current = true;
     setActionError(null);
-    setIsUpdating(true);
+    setActionWarning(null);
     try {
-      await action();
+      const result = await mutation.mutateAsync(input);
+      if (previousScope.current !== scope) throw new Error("Your sign-in status changed. Please refresh your cart.");
+      const warning = result.cart?.warnings.map((item) => item.message).filter(Boolean).join(" ");
+      if (warning) setActionWarning({ scope, message: warning });
+      queryClient.setQueryData(commerceKeys.cart(scope), result);
+      try { localStorage.setItem(CHANGE_KEY, `${Date.now()}:${Math.random()}`); } catch { /* The cart remains usable with cookies. */ }
+      return result;
     } catch (error) {
-      setActionError(errorMessage(error));
+      setActionError({ scope, message: errorMessage(error) });
+      void queryClient.invalidateQueries({ queryKey: commerceKeys.cart(scope) });
       throw error;
-    } finally {
-      setIsUpdating(false);
+    } finally { busy.current = false; }
+  };
+  const refresh = useCallback(() => {
+    setActionError(null);
+    if (queryClient.getQueryState(commerceKeys.cart(scope))?.fetchStatus === "fetching") return;
+    void queryClient.invalidateQueries({ queryKey: commerceKeys.cart(scope) });
+  }, [queryClient, scope]);
+  const retrySession = useCallback(async () => {
+    try {
+      await refetchSession();
+    } catch {
+      // Better Auth exposes the failure through the session hook state.
     }
-  }, []);
-
-  const addItem = useCallback((variantId: string, quantity = 1) => runAction(async () => {
-    if (!variantId) throw new Error("This product is not linked to a Shopify variant yet.");
-    const safeQuantity = Math.max(1, Math.floor(quantity));
-    if (cartId) {
-      await addCartLinesMutation.mutateAsync({ cartId, lines: [{ merchandiseId: variantId, quantity: safeQuantity }] });
-      await refreshCart(cartId);
-      return;
-    }
-    const createdCart = await createCartMutation.mutateAsync({ variantId, quantity: safeQuantity });
-    storeCartId(createdCart.id);
-    await refreshCart(createdCart.id);
-  }), [addCartLinesMutation, cartId, createCartMutation, refreshCart, runAction, storeCartId]);
-
-  const removeItem = useCallback((lineId: string) => runAction(async () => {
-    if (!cartId) return;
-    await removeCartLinesMutation.mutateAsync({ cartId, lineIds: [lineId] });
-    await refreshCart(cartId);
-  }), [cartId, refreshCart, removeCartLinesMutation, runAction]);
-
-  const setQuantity = useCallback((lineId: string, quantity: number) => runAction(async () => {
-    if (!cartId) return;
-    if (quantity <= 0) {
-      await removeCartLinesMutation.mutateAsync({ cartId, lineIds: [lineId] });
-    } else {
-      await updateCartLinesMutation.mutateAsync({ cartId, lines: [{ id: lineId, quantity: Math.floor(quantity) }] });
-    }
-    await refreshCart(cartId);
-  }), [cartId, refreshCart, removeCartLinesMutation, runAction, updateCartLinesMutation]);
-
-  const checkout = useCallback(() => {
-    const checkoutUrl = cartQuery.data?.checkoutUrl;
-    if (!checkoutUrl) {
-      setActionError("Your Shopify checkout is not available yet. Please try again.");
-      return;
-    }
-    window.location.assign(checkoutUrl);
-  }, [cartQuery.data?.checkoutUrl]);
-
-  const value = useMemo<CartContextValue>(() => ({
-    cart: cartQuery.data ? toCartViewModel(cartQuery.data) : null,
-    isReady,
-    isLoading: !isReady || (Boolean(cartId) && cartQuery.isPending),
-    isUpdating,
-    error: actionError ?? (cartQuery.error ? errorMessage(cartQuery.error) : null),
-    addItem,
-    setQuantity,
-    removeItem,
-    checkout,
-  }), [actionError, addItem, cartId, cartQuery.data, cartQuery.error, cartQuery.isPending, checkout, isReady, isUpdating, removeItem, setQuantity]);
-
+  }, [refetchSession]);
+  const value: CartContextValue = {
+    cart: cartQuery.data?.cart ? toCartViewModel(cartQuery.data.cart) : null,
+    isReady: scopeMatchesSession && cartQuery.isSuccess,
+    isLoading: !cartQuery.data && (!scopeMatchesSession || cartQuery.isPending),
+    isUpdating: !scopeMatchesSession || mutation.isPending || cartQuery.isFetching,
+    isMutationPending: mutation.isPending,
+    isRefreshing: Boolean(cartQuery.data && cartQuery.isFetching),
+    isSignedIn: scope !== "guest",
+    isSessionUnknown: Boolean(session.error),
+    error: actionError?.scope === scope ? actionError.message : session.error ? "Your account session could not be verified." : cartQuery.error ? errorMessage(cartQuery.error) : null,
+    warning: actionWarning?.scope === scope
+      ? actionWarning.message
+      : cartQuery.data?.cart?.warnings.map((item) => item.message).filter(Boolean).join(" ") || null,
+    notices: cartQuery.data?.notices ?? [],
+    addItem: async (variantId, quantity = 1) => {
+      await runAction({ action: "add", variantId, quantity });
+    },
+    setQuantity: async (lineId, quantity) => { await runAction({ action: "update", lineId, quantity }); },
+    removeItem: async (lineId) => { await runAction({ action: "remove", lineId }); },
+    checkout: async () => {
+      const result = await runAction({ action: "checkout" });
+      if (result.checkoutUrl) window.location.assign(result.checkoutUrl);
+    },
+    refresh,
+    retrySession,
+    login: async () => {
+      try {
+        const result = await signInWithShopify("/cart");
+        if (result.error) throw new Error("Sign-in could not be started. Please try again.");
+      } catch (error) { setActionError({ scope, message: errorMessage(error) }); }
+    },
+  };
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

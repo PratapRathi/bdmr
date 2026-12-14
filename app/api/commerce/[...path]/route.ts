@@ -1,8 +1,10 @@
 import { NextRequest } from "next/server";
+import { handleCartRequest } from "@/modules/commerce/shopify/server/cart-route";
 import { z } from "zod";
 import { getAuthenticatedCustomerToken } from "@/modules/auth/server/customer-token";
 import { ShopifyApiError } from "@/modules/commerce/shopify/server/client";
 import { shopifyCommerceService } from "@/modules/commerce/shopify/server/service";
+import { getShopperCountryCode } from "@/modules/commerce/shopify/server/shopper-context";
 
 const positiveInt = z.coerce.number().int().min(1).max(100).default(20);
 const profileUpdateBody = z.object({
@@ -19,12 +21,6 @@ const profileUpdateBody = z.object({
     phoneNumber: z.string().trim().max(64),
   }),
 });
-const cartBody = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("create"), variantId: z.string().min(1), quantity: positiveInt }),
-  z.object({ action: z.literal("add"), cartId: z.string().min(1), lines: z.array(z.object({ merchandiseId: z.string().min(1), quantity: positiveInt })).min(1) }),
-  z.object({ action: z.literal("update"), cartId: z.string().min(1), lines: z.array(z.object({ id: z.string().min(1), quantity: positiveInt })).min(1) }),
-  z.object({ action: z.literal("remove"), cartId: z.string().min(1), lineIds: z.array(z.string().min(1)).min(1) }),
-]);
 
 function fail(error: unknown) {
   const status = error instanceof ShopifyApiError ? error.status : 400;
@@ -42,18 +38,17 @@ export async function GET(request: NextRequest, context: CommerceRouteContext) {
     const first = positiveInt.parse(params.get("first") ?? undefined);
     const after = params.get("after") ?? undefined;
 
-    if (resource === "products" && identifier) return Response.json(await shopifyCommerceService.getProduct(identifier));
-    if (resource === "products") return Response.json(await shopifyCommerceService.listProducts({ first, after }));
-    if (resource === "collections" && identifier) return Response.json(await shopifyCommerceService.getCollection(identifier, first, after));
+    if (resource === "products" || resource === "search" || (resource === "collections" && identifier)) {
+      const countryCode = await getShopperCountryCode(request.headers);
+      if (resource === "products" && identifier) return Response.json(await shopifyCommerceService.getProduct(identifier, countryCode));
+      if (resource === "products") return Response.json(await shopifyCommerceService.listProducts({ first, after, countryCode }));
+      if (resource === "collections" && identifier) return Response.json(await shopifyCommerceService.getCollection(identifier, first, after, countryCode));
+      if (resource === "search") {
+        const query = z.string().trim().min(1).max(120).parse(params.get("q"));
+        return Response.json(await shopifyCommerceService.searchProducts(query, first, countryCode));
+      }
+    }
     if (resource === "collections") return Response.json(await shopifyCommerceService.listCollections({ first, after }));
-    if (resource === "search") {
-      const query = z.string().trim().min(1).max(120).parse(params.get("q"));
-      return Response.json(await shopifyCommerceService.searchProducts(query, first));
-    }
-    if (resource === "cart") {
-      const id = z.string().min(1).parse(params.get("id"));
-      return Response.json(await shopifyCommerceService.getCart(id));
-    }
     if (resource === "customer") {
       const token = await getAuthenticatedCustomerToken(request.headers);
       if (!token) return Response.json({ error: "Authentication required" }, { status: 401 });
@@ -68,17 +63,9 @@ export async function GET(request: NextRequest, context: CommerceRouteContext) {
 }
 
 export async function POST(request: NextRequest, context: CommerceRouteContext) {
-  try {
-    const { path } = await context.params;
-    if (path[0] !== "cart") return Response.json({ error: "Commerce resource not found" }, { status: 404 });
-    const input = cartBody.parse(await request.json());
-    if (input.action === "create") return Response.json(await shopifyCommerceService.createCart(input.variantId, input.quantity));
-    if (input.action === "add") return Response.json(await shopifyCommerceService.addCartLines(input.cartId, input.lines));
-    if (input.action === "update") return Response.json(await shopifyCommerceService.updateCartLines(input.cartId, input.lines));
-    return Response.json(await shopifyCommerceService.removeCartLines(input.cartId, input.lineIds));
-  } catch (error) {
-    return fail(error);
-  }
+  const { path } = await context.params;
+  if (path.length === 1 && path[0] === "cart") return handleCartRequest(request);
+  return Response.json({ error: "Commerce resource not found" }, { status: 404 });
 }
 
 export async function PATCH(request: NextRequest, context: CommerceRouteContext) {

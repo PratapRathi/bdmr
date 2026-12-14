@@ -25,13 +25,23 @@ export function useProfileMenu() {
     }
   }
 
+  async function retrySession() {
+    try {
+      await session.refetch();
+    } catch {
+      // Better Auth exposes the failure through the session hook state.
+    }
+  }
+
   return {
-    isPending: session.isPending,
+    isPending: session.isPending || session.isRefetching || Boolean(session.error),
+    isSessionUnknown: Boolean(session.error),
     isSignedIn: Boolean(session.data?.user),
     name: session.data?.user?.name ?? null,
     email: session.data?.user?.email ?? null,
     error,
     onLogin: login,
     onLogout: logout,
+    onRetrySession: retrySession,
   };
 }

@@ -22,11 +22,14 @@ export function useProductPurchase(variantId?: string, canPurchase = Boolean(var
 
   return {
     quantity,
-    setQuantity: (nextQuantity: number) => setQuantity(Math.max(1, Math.floor(nextQuantity))),
+    setQuantity: (nextQuantity: number) => setQuantity(Math.min(100, Math.max(1, Math.floor(nextQuantity)))),
     added,
-    canAdd: Boolean(variantId) && canPurchase,
+    canAdd: Boolean(variantId) && canPurchase && cart.isReady,
     isAdding: cart.isUpdating,
+    isSignedIn: cart.isSignedIn,
     error: cart.error,
+    warning: cart.warning,
+    onLogin: () => void cart.login(),
     onAdd: addToCart,
   };
 }

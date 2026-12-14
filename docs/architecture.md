@@ -6,7 +6,7 @@
 - Feature implementation lives in `modules/`, grouped by dashboard, catalog, product, cart, profile, commerce, auth, about, contact and blog. Each feature keeps presentation under `ui/` and behavior in hooks/controllers or feature entry points outside `ui/`.
 - Shared brand, header and footer components live in `component/`; Shadcn primitives live in `components/ui/`.
 - Local presentation content remains in `lib/site-data.ts` and is independent of commerce transport models.
-- `modules/commerce/shopify` is the single Shopify integration, including Shopify types, Storefront and Customer Account GraphQL transports, BFF client and TanStack query helpers. Browser/server Storefront operations use Shopify's Storefront client; protected Customer Account operations remain server-side behind the BFF.
+- `modules/commerce/shopify` is the single Shopify integration, including Shopify types, Storefront and Customer Account GraphQL transports, BFF client and TanStack query helpers. Catalog operations use Shopify's Storefront client in either runtime. Cart sessions and protected Customer Account operations stay server-side behind the BFF; the browser receives cart display data and a fresh checkout URL only when requested.
 - `modules/auth` owns Better Auth server configuration, client helpers, session hooks, profile-menu behavior and Shopify customer-token resolution. UI receives session state and callbacks; Shopify credentials and customer tokens stay server-side.
 - `lib/tanstack` owns the app QueryClient provider and query-key roots. Commerce queries are under the commerce module.
 

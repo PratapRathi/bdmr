@@ -46,13 +46,13 @@ export const BRAND_DETAILS_QUERY = parse(`
     }
   }
 }
-`)
+`);
 
-export const PRODUCTS_QUERY = parse(`query Products($first: Int!, $after: String, $query: String) {
+export const PRODUCTS_QUERY = parse(`query Products($first: Int!, $after: String, $query: String, $countryCode: CountryCode!) @inContext(country: $countryCode) {
   products(first: $first, after: $after, query: $query) { nodes { ${PRODUCT_FIELDS} } pageInfo { hasNextPage endCursor } }
 }`);
 export const PRODUCT_QUERY = parse(
-  `query Product($handle: String!) { product(handle: $handle) { ${PRODUCT_FIELDS} } }`,
+  `query Product($handle: String!, $countryCode: CountryCode!) @inContext(country: $countryCode) { product(handle: $handle) { ${PRODUCT_FIELDS} } }`,
 );
 const PRODUCT_VARIANT_FIELDS = `
   id title sku availableForSale price { amount currencyCode }
@@ -61,9 +61,11 @@ const PRODUCT_VARIANT_FIELDS = `
   image { url altText width height }
   requiresComponents
 `;
-export const PRODUCT_DETAIL_QUERY = parse(`query ProductDetail($handle: String!, $mediaFirst: Int!, $mediaAfter: String) {
+export const PRODUCT_DETAIL_QUERY =
+  parse(`query ProductDetail($handle: String!, $mediaFirst: Int!, $mediaAfter: String, $metafieldIdentifiers: [HasMetafieldsIdentifier!]!, $countryCode: CountryCode!) @inContext(country: $countryCode) {
   product(handle: $handle) {
     id handle title description descriptionHtml vendor productType availableForSale requiresSellingPlan tags
+    metafields(identifiers: $metafieldIdentifiers) { namespace key type value }
     featuredImage { url altText width height }
     priceRange { minVariantPrice { amount currencyCode } maxVariantPrice { amount currencyCode } }
     seo { title description }
@@ -90,15 +92,19 @@ export const PRODUCT_DETAIL_QUERY = parse(`query ProductDetail($handle: String!,
     }
   }
 }`);
-export const PRODUCT_VARIANT_QUERY = parse(`query ProductVariantByOptions($handle: String!, $selectedOptions: [SelectedOptionInput!]!) {
+export const PRODUCT_VARIANT_QUERY =
+  parse(`query ProductVariantByOptions($handle: String!, $selectedOptions: [SelectedOptionInput!]!, $countryCode: CountryCode!) @inContext(country: $countryCode) {
   product(handle: $handle) {
     variantBySelectedOptions(selectedOptions: $selectedOptions) { ${PRODUCT_VARIANT_FIELDS} }
   }
 }`);
+export const PRODUCT_VARIANT_AVAILABILITY_QUERY = parse(`query ProductVariantAvailability($id: ID!, $countryCode: CountryCode!) @inContext(country: $countryCode) {
+  node(id: $id) { ... on ProductVariant { id title availableForSale price { amount currencyCode } product { title } } }
+}`);
 export const COLLECTIONS_QUERY = parse(`query Collections($first: Int!, $after: String) {
   collections(first: $first, after: $after) { nodes { id handle title description image { url altText width height } } pageInfo { hasNextPage endCursor } }
 }`);
-export const COLLECTION_QUERY = parse(`query Collection($handle: String!, $first: Int!, $after: String) {
+export const COLLECTION_QUERY = parse(`query Collection($handle: String!, $first: Int!, $after: String, $countryCode: CountryCode!) @inContext(country: $countryCode) {
   collection(handle: $handle) {
     id handle title description image { url altText width height }
     products(first: $first, after: $after) {
@@ -111,23 +117,31 @@ export const COLLECTION_QUERY = parse(`query Collection($handle: String!, $first
     }
   }
 }`);
-export const CART_QUERY = parse(`query Cart($id: ID!) {
-  cart(id: $id) { id checkoutUrl totalQuantity cost { subtotalAmount { amount currencyCode } totalAmount { amount currencyCode } totalTaxAmount { amount currencyCode } }
-    lines(first: 100) { nodes { id quantity merchandise { ... on ProductVariant { id title sku availableForSale price { amount currencyCode } selectedOptions { name value } product { id handle title featuredImage { url altText width height } } } } cost { amountPerQuantity { amount currencyCode } subtotalAmount { amount currencyCode } totalAmount { amount currencyCode } } } }
-  }
+const CART_LINE_FIELDS = `id quantity attributes { key value } sellingPlanAllocation { sellingPlan { id } }
+  merchandise { ... on ProductVariant { id title sku availableForSale image { url altText width height }
+    price { amount currencyCode } selectedOptions { name value }
+    product { id handle title featuredImage { url altText width height } }
+  } }
+  cost { amountPerQuantity { amount currencyCode } subtotalAmount { amount currencyCode } totalAmount { amount currencyCode } }`;
+const CART_FIELDS = `id checkoutUrl totalQuantity buyerIdentity { countryCode email customer { id } }
+  cost { subtotalAmount { amount currencyCode } totalAmount { amount currencyCode } totalTaxAmount { amount currencyCode } }
+  lines(first: 250) { nodes { ${CART_LINE_FIELDS} } pageInfo { hasNextPage endCursor } }`;
+const CART_RESULT = `cart { ${CART_FIELDS} } userErrors { field message code } warnings { code message target }`;
+export const CART_QUERY = parse(`query Cart($id: ID!) { cart(id: $id) { ${CART_FIELDS} } }`);
+export const CART_MORE_LINES = parse(`query CartMoreLines($id: ID!, $after: String!) {
+  cart(id: $id) { lines(first: 250, after: $after) { nodes { ${CART_LINE_FIELDS} } pageInfo { hasNextPage endCursor } } }
 }`);
-export const CART_CREATE = parse(
-  `mutation CartCreate($input: CartInput!) { cartCreate(input: $input) { cart { id checkoutUrl totalQuantity } userErrors { field message } } }`,
-);
-export const CART_LINES_ADD = parse(
-  `mutation CartLinesAdd($cartId: ID!, $lines: [CartLineInput!]!) { cartLinesAdd(cartId: $cartId, lines: $lines) { cart { id checkoutUrl totalQuantity } userErrors { field message } } }`,
-);
-export const CART_LINES_UPDATE = parse(
-  `mutation CartLinesUpdate($cartId: ID!, $lines: [CartLineUpdateInput!]!) { cartLinesUpdate(cartId: $cartId, lines: $lines) { cart { id checkoutUrl totalQuantity } userErrors { field message } } }`,
-);
-export const CART_LINES_REMOVE = parse(
-  `mutation CartLinesRemove($cartId: ID!, $lineIds: [ID!]!) { cartLinesRemove(cartId: $cartId, lineIds: $lineIds) { cart { id checkoutUrl totalQuantity } userErrors { field message } } }`,
-);
+export const CART_CREATE = parse(`mutation CartCreate($input: CartInput!) { cartCreate(input: $input) { ${CART_RESULT} } }`);
+export const CART_LINES_ADD = parse(`mutation CartLinesAdd($cartId: ID!, $lines: [CartLineInput!]!) { cartLinesAdd(cartId: $cartId, lines: $lines) { ${CART_RESULT} } }`);
+export const CART_LINES_UPDATE = parse(`mutation CartLinesUpdate($cartId: ID!, $lines: [CartLineUpdateInput!]!) { cartLinesUpdate(cartId: $cartId, lines: $lines) { ${CART_RESULT} } }`);
+export const CART_LINES_REMOVE = parse(`mutation CartLinesRemove($cartId: ID!, $lineIds: [ID!]!) { cartLinesRemove(cartId: $cartId, lineIds: $lineIds) { ${CART_RESULT} } }`);
+export const CART_BUYER_UPDATE = parse(`mutation CartBuyerUpdate($cartId: ID!, $buyerIdentity: CartBuyerIdentityInput!) { cartBuyerIdentityUpdate(cartId: $cartId, buyerIdentity: $buyerIdentity) { ${CART_RESULT} } }`);
+export const CUSTOMER_CART_QUERY = parse(`query CustomerCart($namespace: String!, $key: String!) {
+  customer { id metafield(namespace: $namespace, key: $key) { value compareDigest } }
+}`);
+export const CUSTOMER_CART_SET = parse(`mutation CustomerCartSet($metafields: [MetafieldsSetInput!]!) {
+  metafieldsSet(metafields: $metafields) { metafields { compareDigest } userErrors { code message } }
+}`);
 
 /** <============================= Store-front API =============================> */
 
@@ -140,13 +154,15 @@ export const CUSTOMER_UPDATE_MUTATION = parse(`mutation CustomerUpdate($input: C
     userErrors { field message code }
   }
 }`);
-export const CUSTOMER_ADDRESS_UPDATE_MUTATION = parse(`mutation CustomerAddressUpdate($addressId: ID!, $address: CustomerAddressInput!) {
+export const CUSTOMER_ADDRESS_UPDATE_MUTATION =
+  parse(`mutation CustomerAddressUpdate($addressId: ID!, $address: CustomerAddressInput!) {
   customerAddressUpdate(addressId: $addressId, address: $address) {
     customerAddress { id firstName lastName address1 address2 city zoneCode province countryCode country zip phoneNumber }
     userErrors { field message code }
   }
 }`);
-export const CUSTOMER_ADDRESS_CREATE_MUTATION = parse(`mutation CustomerAddressCreate($address: CustomerAddressInput!, $defaultAddress: Boolean) {
+export const CUSTOMER_ADDRESS_CREATE_MUTATION =
+  parse(`mutation CustomerAddressCreate($address: CustomerAddressInput!, $defaultAddress: Boolean) {
   customerAddressCreate(address: $address, defaultAddress: $defaultAddress) {
     customerAddress { id firstName lastName address1 address2 city zoneCode province countryCode country zip phoneNumber }
     userErrors { field message code }

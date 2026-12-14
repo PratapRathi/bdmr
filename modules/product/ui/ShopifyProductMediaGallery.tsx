@@ -57,12 +57,12 @@ function MainMedia({ media, title }: { media: CommerceProductMedia; title: strin
   }
 }
 
-export function ShopifyProductMediaGallery({ product, variantImage }: { product: CommerceProductDetail; variantImage: CommerceImage | null }) {
+export function ShopifyProductMediaGallery({ product, countryCode, variantImage }: { product: CommerceProductDetail; countryCode: string; variantImage: CommerceImage | null }) {
   const [manualSelection, setManualSelection] = useState<{ mediaId: string | null; variantImageUrl: string | null }>({ mediaId: null, variantImageUrl: null });
   const mediaQuery = useInfiniteQuery({
-    queryKey: commerceKeys.productMedia(product.handle),
+    queryKey: commerceKeys.productMedia(product.handle, countryCode),
     queryFn: async ({ pageParam }) => {
-      const page = await commerceApi.getProductDetail(product.handle, pageParam);
+      const page = await commerceApi.getProductDetail(product.handle, countryCode, pageParam);
       if (!page) throw new Error("This product's media is no longer available.");
       return page;
     },

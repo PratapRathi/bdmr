@@ -9,10 +9,12 @@ import { ShopifyProductCard } from "@/modules/catalog/ui/ShopifyProductCard";
 
 export function CollectionProductGrid({
   handle,
+  countryCode,
   initialProducts,
   initialPageInfo,
 }: {
   handle: string;
+  countryCode: string;
   initialProducts: CommerceCollectionProduct[];
   initialPageInfo: PageInfo;
 }) {
@@ -26,7 +28,7 @@ export function CollectionProductGrid({
     setIsLoading(true);
     setError(null);
     try {
-      const nextPage = await commerceApi.getCollection(handle, 100, pageInfo.endCursor);
+      const nextPage = await commerceApi.getCollection(handle, 100, pageInfo.endCursor, countryCode);
       if (!nextPage) throw new Error("Collection is no longer available.");
       setProducts((current) => [...current, ...nextPage.products]);
       setPageInfo(nextPage.productsPageInfo);

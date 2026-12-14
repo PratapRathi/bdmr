@@ -16,7 +16,6 @@ export type CartLineViewModel = {
 };
 
 export type CartViewModel = {
-  checkoutUrl: string;
   totalCount: number;
   subtotal: CartMoneyViewModel;
   total: CartMoneyViewModel;

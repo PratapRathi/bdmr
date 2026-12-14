@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { headers } from "next/headers";
 import { getShopifyProductDetailByHandle } from "@/modules/commerce/shopify/server/service";
+import { getShopperCountryCode } from "@/modules/commerce/shopify/server/shopper-context";
 import { ShopifyProductDetailsFeature } from "@/modules/product/ShopifyProductDetailsFeature";
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
@@ -27,9 +29,11 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
 
 async function ProductRouteContent({ params }: { params: PageProps<"/products/[slug]">["params"] }) {
   const { slug } = await params;
-  const product = await getShopifyProductDetailByHandle(slug);
+  const requestHeaders = await headers();
+  const countryCode = await getShopperCountryCode(requestHeaders);
+  const product = await getShopifyProductDetailByHandle(slug, countryCode);
   if (!product) notFound();
-  return <ShopifyProductDetailsFeature product={product} />;
+  return <ShopifyProductDetailsFeature product={product} countryCode={countryCode} />;
 }
 
 export default function ProductRoute(props: PageProps<"/products/[slug]">) {

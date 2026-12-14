@@ -1,6 +1,8 @@
 import type { DocumentNode } from "graphql";
 import {
   CART_CREATE,
+  CART_MORE_LINES,
+  CART_BUYER_UPDATE,
   CART_LINES_ADD,
   CART_LINES_REMOVE,
   CART_LINES_UPDATE,
@@ -8,16 +10,23 @@ import {
   COLLECTIONS_QUERY,
   COLLECTION_QUERY,
   PRODUCT_QUERY,
+  PRODUCT_VARIANT_AVAILABILITY_QUERY,
   PRODUCTS_QUERY,
 } from "@/modules/commerce/shopify/graphql/operations";
 import type {
   CommerceCart,
+  CartLineInput,
+  CartBuyerInput,
+  CartWarning,
   CommerceCollection,
   CommerceCollectionProduct,
   CommerceProduct,
   CommerceProductDetail,
+  CommerceProductMetafield,
   CommerceProductVariant,
+  CommerceVariantAvailability,
 } from "@/modules/commerce/shopify/shared/types";
+import { getShopifyDefaultCountryCode, getShopifyProductMetafieldIdentifiers, normalizeShopifyCountryCode } from "@/modules/commerce/shopify/shared/config";
 import { PRODUCT_DETAIL_QUERY, PRODUCT_VARIANT_QUERY } from "@/modules/commerce/shopify/graphql/operations";
 
 type GraphQLExecutor = <T>(document: DocumentNode, variables?: Record<string, unknown>) => Promise<T>;
@@ -26,51 +35,87 @@ type RawProduct = Omit<CommerceProduct, "images" | "variants"> & {
   images: EdgeConnection<NonNullable<CommerceProduct["featuredImage"]>>;
   variants: EdgeConnection<CommerceProduct["variants"][number]>;
 };
-type RawProductDetail = Omit<CommerceProductDetail, "media" | "mediaPageInfo"> & {
+type RawProductDetail = Omit<CommerceProductDetail, "media" | "mediaPageInfo" | "metafields"> & {
   media: EdgeConnection<CommerceProductDetail["media"][number]>;
+  metafields: Array<CommerceProductMetafield | null>;
 };
-type RawCart = Omit<CommerceCart, "lines"> & { lines: EdgeConnection<CommerceCart["lines"][number]> };
+type RawCartLine = Omit<CommerceCart["lines"][number], "sellingPlanId"> & {
+  sellingPlanAllocation: { sellingPlan: { id: string } } | null;
+};
+type RawCart = Omit<CommerceCart, "lines"> & { lines: EdgeConnection<RawCartLine> };
 const DEFAULT_PRODUCT_MEDIA_PAGE_SIZE = 20;
 
 function product(raw: RawProduct): CommerceProduct {
   return { ...raw, images: raw.images.nodes, variants: raw.variants.nodes };
 }
 
-function cart(raw: RawCart): CommerceCart {
-  return { ...raw, lines: raw.lines.nodes };
-}
 
 function productDetail(raw: RawProductDetail): CommerceProductDetail {
-  return { ...raw, media: raw.media.nodes, mediaPageInfo: raw.media.pageInfo };
+  return {
+    ...raw,
+    media: raw.media.nodes,
+    mediaPageInfo: raw.media.pageInfo,
+    metafields: raw.metafields.filter((metafield): metafield is CommerceProductMetafield => metafield !== null),
+  };
 }
 
-function assertMutation<T extends { userErrors: Array<{ message: string }> }>(result: T) {
-  if (result.userErrors.length) throw new Error(result.userErrors.map((item) => item.message).join("; "));
-}
+export class CartMutationError extends Error {}
 
 export function createStorefrontCommerceService(graphql: GraphQLExecutor) {
+  async function completeCart(raw: RawCart, warnings: CartWarning[] = []): Promise<CommerceCart> {
+    const lines = raw.lines.nodes.map(({ sellingPlanAllocation, ...line }) => ({
+      ...line,
+      sellingPlanId: sellingPlanAllocation?.sellingPlan.id ?? null,
+    }));
+    let page = raw.lines.pageInfo;
+    while (page.hasNextPage && page.endCursor) {
+      const data = await graphql<{ cart: { lines: EdgeConnection<RawCartLine> } | null }>(CART_MORE_LINES, { id: raw.id, after: page.endCursor });
+      if (!data.cart) throw new CartMutationError("Your cart has expired. Please refresh it.");
+      lines.push(...data.cart.lines.nodes.map(({ sellingPlanAllocation, ...line }) => ({
+        ...line,
+        sellingPlanId: sellingPlanAllocation?.sellingPlan.id ?? null,
+      })));
+      page = data.cart.lines.pageInfo;
+    }
+    return { ...raw, lines, warnings };
+  }
+  async function mutate(document: DocumentNode, field: string, variables: Record<string, unknown>) {
+    const data = await graphql<Record<string, { cart: RawCart | null; userErrors: Array<{ message: string }>; warnings: CartWarning[] }>>(document, variables);
+    const result = data[field];
+    if (result.userErrors.length) throw new CartMutationError(result.userErrors.map((error) => error.message).join("; "));
+    if (!result.cart) throw new CartMutationError("Your cart could not be updated. Please refresh it.");
+    return completeCart(result.cart, result.warnings);
+  }
   return {
-    async listProducts({ first = 12, after, query }: { first?: number; after?: string; query?: string } = {}) {
-      const data = await graphql<{ products: EdgeConnection<RawProduct> }>(PRODUCTS_QUERY, { first, after, query });
+    async listProducts({ first = 12, after, query, countryCode = getShopifyDefaultCountryCode() }: { first?: number; after?: string; query?: string; countryCode?: string } = {}) {
+      const data = await graphql<{ products: EdgeConnection<RawProduct> }>(PRODUCTS_QUERY, { first, after, query, countryCode: normalizeShopifyCountryCode(countryCode) });
       return { ...data.products, nodes: data.products.nodes.map(product) };
     },
-    async getProduct(handle: string) {
-      const data = await graphql<{ product: RawProduct | null }>(PRODUCT_QUERY, { handle });
+    async getProduct(handle: string, countryCode = getShopifyDefaultCountryCode()) {
+      const data = await graphql<{ product: RawProduct | null }>(PRODUCT_QUERY, { handle, countryCode: normalizeShopifyCountryCode(countryCode) });
       return data.product ? product(data.product) : null;
     },
-    async getProductDetail(handle: string, mediaAfter?: string, mediaFirst = DEFAULT_PRODUCT_MEDIA_PAGE_SIZE) {
+    async getProductDetail(handle: string, countryCode = getShopifyDefaultCountryCode(), mediaAfter?: string, mediaFirst = DEFAULT_PRODUCT_MEDIA_PAGE_SIZE) {
       const data = await graphql<{ product: RawProductDetail | null }>(PRODUCT_DETAIL_QUERY, {
         handle,
         mediaFirst,
         mediaAfter,
+        countryCode: normalizeShopifyCountryCode(countryCode),
+        metafieldIdentifiers: getShopifyProductMetafieldIdentifiers(),
       });
       return data.product ? productDetail(data.product) : null;
     },
-    async getProductVariant(handle: string, selectedOptions: CommerceProductVariant["selectedOptions"]) {
+    async getProductVariant(handle: string, selectedOptions: CommerceProductVariant["selectedOptions"], countryCode = getShopifyDefaultCountryCode()) {
       const data = await graphql<{
         product: { variantBySelectedOptions: CommerceProductVariant | null } | null;
-      }>(PRODUCT_VARIANT_QUERY, { handle, selectedOptions });
+      }>(PRODUCT_VARIANT_QUERY, { handle, selectedOptions, countryCode: normalizeShopifyCountryCode(countryCode) });
       return data.product?.variantBySelectedOptions ?? null;
+    },
+    async getVariantAvailability(variantId: string, countryCode = getShopifyDefaultCountryCode()) {
+      const data = await graphql<{
+        node: (Omit<CommerceVariantAvailability, "productTitle"> & { product: { title: string } }) | null;
+      }>(PRODUCT_VARIANT_AVAILABILITY_QUERY, { id: variantId, countryCode: normalizeShopifyCountryCode(countryCode) });
+      return data.node ? { ...data.node, productTitle: data.node.product.title } : null;
     },
     async listCollections({ first = 20, after }: { first?: number; after?: string } = {}) {
       const data = await graphql<{
@@ -78,12 +123,12 @@ export function createStorefrontCommerceService(graphql: GraphQLExecutor) {
       }>(COLLECTIONS_QUERY, { first, after });
       return data.collections;
     },
-    async getCollection(handle: string, first = 12, after?: string) {
+    async getCollection(handle: string, first = 12, after?: string, countryCode = getShopifyDefaultCountryCode()) {
       const data = await graphql<{
         collection:
           | (Omit<CommerceCollection, "products" | "productsPageInfo"> & { products: EdgeConnection<CommerceCollectionProduct> })
           | null;
-      }>(COLLECTION_QUERY, { handle, first, after });
+      }>(COLLECTION_QUERY, { handle, first, after, countryCode: normalizeShopifyCountryCode(countryCode) });
       return data.collection
         ? {
             ...data.collection,
@@ -92,60 +137,31 @@ export function createStorefrontCommerceService(graphql: GraphQLExecutor) {
           }
         : null;
     },
-    async searchProducts(query: string, first = 12) {
-      const data = await graphql<{ products: EdgeConnection<RawProduct> }>(PRODUCTS_QUERY, { first, query });
+    async searchProducts(query: string, first = 12, countryCode = getShopifyDefaultCountryCode()) {
+      const data = await graphql<{ products: EdgeConnection<RawProduct> }>(PRODUCTS_QUERY, { first, query, countryCode: normalizeShopifyCountryCode(countryCode) });
       return { ...data.products, nodes: data.products.nodes.map(product) };
     },
     async getCart(id: string) {
       const data = await graphql<{ cart: RawCart | null }>(CART_QUERY, { id });
-      return data.cart ? cart(data.cart) : null;
+      return data.cart ? completeCart(data.cart) : null;
     },
-    async createCart(variantId: string, quantity: number) {
-      const data = await graphql<{
-        cartCreate: {
-          cart: { id: string; checkoutUrl: string } | null;
-          userErrors: Array<{ message: string }>;
-        };
-      }>(CART_CREATE, { input: { lines: [{ merchandiseId: variantId, quantity }] } });
-      assertMutation(data.cartCreate);
-      if (!data.cartCreate.cart) throw new Error("Shopify did not create a cart");
-      return data.cartCreate.cart;
+    createCart(variantId: string, quantity: number) {
+      return mutate(CART_CREATE, "cartCreate", { input: { lines: [{ merchandiseId: variantId, quantity }] } });
     },
-    async addCartLines(cartId: string, lines: Array<{ merchandiseId: string; quantity: number }>) {
-      const data = await graphql<{
-        cartLinesAdd: {
-          cart: { id: string; checkoutUrl: string } | null;
-          userErrors: Array<{ message: string }>;
-        };
-      }>(CART_LINES_ADD, {
-        cartId,
-        lines: lines.map((line) => ({ merchandiseId: line.merchandiseId, quantity: line.quantity })),
-      });
-      assertMutation(data.cartLinesAdd);
-      if (!data.cartLinesAdd.cart) throw new Error("Shopify did not update the cart");
-      return data.cartLinesAdd.cart;
+    createEmptyCart(buyerIdentity?: CartBuyerInput) {
+      return mutate(CART_CREATE, "cartCreate", { input: { buyerIdentity } });
     },
-    async updateCartLines(cartId: string, lines: Array<{ id: string; quantity: number }>) {
-      const data = await graphql<{
-        cartLinesUpdate: {
-          cart: { id: string; checkoutUrl: string } | null;
-          userErrors: Array<{ message: string }>;
-        };
-      }>(CART_LINES_UPDATE, { cartId, lines });
-      assertMutation(data.cartLinesUpdate);
-      if (!data.cartLinesUpdate.cart) throw new Error("Shopify did not update the cart");
-      return data.cartLinesUpdate.cart;
+    addCartLines(cartId: string, lines: CartLineInput[]) {
+      return mutate(CART_LINES_ADD, "cartLinesAdd", { cartId, lines });
     },
-    async removeCartLines(cartId: string, lineIds: string[]) {
-      const data = await graphql<{
-        cartLinesRemove: {
-          cart: { id: string; checkoutUrl: string } | null;
-          userErrors: Array<{ message: string }>;
-        };
-      }>(CART_LINES_REMOVE, { cartId, lineIds });
-      assertMutation(data.cartLinesRemove);
-      if (!data.cartLinesRemove.cart) throw new Error("Shopify did not update the cart");
-      return data.cartLinesRemove.cart;
+    updateCartLines(cartId: string, lines: Array<{ id: string; quantity: number; attributes?: Array<{ key: string; value: string }> }>) {
+      return mutate(CART_LINES_UPDATE, "cartLinesUpdate", { cartId, lines });
+    },
+    removeCartLines(cartId: string, lineIds: string[]) {
+      return mutate(CART_LINES_REMOVE, "cartLinesRemove", { cartId, lineIds });
+    },
+    updateCartBuyer(cartId: string, buyerIdentity: CartBuyerInput) {
+      return mutate(CART_BUYER_UPDATE, "cartBuyerIdentityUpdate", { cartId, buyerIdentity });
     },
   };
 }

@@ -71,12 +71,12 @@ function ProductOptionPicker({
   );
 }
 
-export function ShopifyProductExperience({ product }: { product: CommerceProductDetail }) {
+export function ShopifyProductExperience({ product, countryCode }: { product: CommerceProductDetail; countryCode: string }) {
   const [optionValues, setOptionValues] = useState<Record<string, string>>(() => initialOptionValues(product));
   const initialOptions = useMemo(() => selectedOptionsFromValues(product, initialOptionValues(product)), [product]);
   const selectedOptions = useMemo(() => selectedOptionsFromValues(product, optionValues), [optionValues, product]);
   const hasChangedSelection = !sameOptions(selectedOptions, initialOptions);
-  const variantQuery = useQuery(commerceQueries.productVariant(product.handle, selectedOptions, hasChangedSelection));
+  const variantQuery = useQuery(commerceQueries.productVariant(product.handle, selectedOptions, countryCode, hasChangedSelection));
   const resolvingVariant = hasChangedSelection && variantQuery.isFetching;
   const selectedVariant: CommerceProductVariant | null = hasChangedSelection
     ? (resolvingVariant ? null : variantQuery.data ?? null)
@@ -113,7 +113,7 @@ export function ShopifyProductExperience({ product }: { product: CommerceProduct
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 px-4 py-5 sm:px-8 sm:py-9 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
-      <ShopifyProductMediaGallery product={product} variantImage={selectedVariant?.image ?? null} />
+      <ShopifyProductMediaGallery product={product} countryCode={countryCode} variantImage={selectedVariant?.image ?? null} />
       <div className="flex flex-col justify-center py-2">
         <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[.16em] text-red-700">
           <span>{product.vendor || "BDMR"}</span>
@@ -162,6 +162,7 @@ export function ShopifyProductExperience({ product }: { product: CommerceProduct
           <ProductPurchasePanel
             {...purchase}
             disabledReason={disabledReason}
+            unavailableAtLocation={Boolean(selectedVariant && !selectedVariant.availableForSale)}
             purchaseNote="Price and availability are confirmed before an order is placed."
           />
         </div>

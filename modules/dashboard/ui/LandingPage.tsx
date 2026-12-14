@@ -1,14 +1,18 @@
+import { headers } from "next/headers";
 import { getMainMenu } from "@/modules/commerce/shopify/server/client";
 import { shopifyCommerceService } from "@/modules/commerce/shopify/server/service";
+import { getShopperCountryCode } from "@/modules/commerce/shopify/server/shopper-context";
 import { CategorySection } from "@/modules/dashboard/ui/CategorySection";
 import { FeaturedProducts } from "@/modules/dashboard/ui/FeaturedProducts";
 import { HeroBanner } from "@/modules/dashboard/ui/HeroBanner";
 import { StoreAside } from "@/modules/dashboard/ui/StoreAside";
 
 export async function LandingPage() {
+  const requestHeaders = await headers();
+  const countryCode = await getShopperCountryCode(requestHeaders);
   const [mainMenu, featuredCollection] = await Promise.all([
     getMainMenu(),
-    shopifyCommerceService.getCollection("featured", 12),
+    shopifyCommerceService.getCollection("featured", 12, undefined, countryCode),
   ]);
 
   return (

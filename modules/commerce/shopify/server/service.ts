@@ -10,6 +10,7 @@ import {
   CUSTOMER_ADDRESS_CREATE_MUTATION,
 } from "@/modules/commerce/shopify/graphql/operations";
 import { createStorefrontCommerceService } from "@/modules/commerce/shopify/shared/storefront-service";
+import { getShopifyDefaultCountryCode, normalizeShopifyCountryCode } from "@/modules/commerce/shopify/shared/config";
 import type { CustomerAddress, CustomerOrder, CustomerProfile, CustomerProfileFieldError, CustomerProfileUpdateInput } from "@/modules/commerce/shopify/shared/types";
 
 export type CommerceService = ReturnType<typeof createStorefrontCommerceService> & {
@@ -99,5 +100,13 @@ export const shopifyCommerceService: CommerceService = {
   },
 };
 
-export const getShopifyProductByHandle = cache((handle: string) => shopifyCommerceService.getProduct(handle));
-export const getShopifyProductDetailByHandle = cache((handle: string) => shopifyCommerceService.getProductDetail(handle));
+const getCachedShopifyProduct = cache((handle: string, countryCode: string) => shopifyCommerceService.getProduct(handle, countryCode));
+const getCachedShopifyProductDetail = cache((handle: string, countryCode: string) => shopifyCommerceService.getProductDetail(handle, countryCode));
+
+export function getShopifyProductByHandle(handle: string, countryCode = getShopifyDefaultCountryCode()) {
+  return getCachedShopifyProduct(handle, normalizeShopifyCountryCode(countryCode));
+}
+
+export function getShopifyProductDetailByHandle(handle: string, countryCode = getShopifyDefaultCountryCode()) {
+  return getCachedShopifyProductDetail(handle, normalizeShopifyCountryCode(countryCode));
+}

@@ -2,9 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { storeCategories } from "@/lib/site-data";
 import { getMainMenu } from "@/modules/commerce/shopify/server/client";
 import { shopifyCommerceService } from "@/modules/commerce/shopify/server/service";
+import { getShopperCountryCode } from "@/modules/commerce/shopify/server/shopper-context";
 import { CollectionProductGrid } from "@/modules/catalog/ui/CollectionProductGrid";
 
 type Props = {
@@ -13,7 +15,10 @@ type Props = {
 };
 
 export async function CategoryProductsPage({ params, searchParams }: Props) {
-  const [{ category: slug }, query, mainMenu] = await Promise.all([params, searchParams, getMainMenu()]);
+  const requestHeaders = await headers();
+  const [countryCode, { category: slug }, query, mainMenu] = await Promise.all([
+    getShopperCountryCode(requestHeaders), params, searchParams, getMainMenu(),
+  ]);
   const category = mainMenu?.items.find((item) => item.url === slug);
   if (!category) notFound();
 
@@ -24,7 +29,7 @@ export async function CategoryProductsPage({ params, searchParams }: Props) {
   if (subcategoryHandle && !subcategory) notFound();
 
   const collectionHandle = subcategory?.url ?? category.url;
-  const collection = await shopifyCommerceService.getCollection(collectionHandle, 100);
+  const collection = await shopifyCommerceService.getCollection(collectionHandle, 100, undefined, countryCode);
   if (!collection) notFound();
 
   const title = subcategory?.title ?? category.title;
@@ -75,6 +80,7 @@ export async function CategoryProductsPage({ params, searchParams }: Props) {
         </div>
         <CollectionProductGrid
           handle={collectionHandle}
+          countryCode={countryCode}
           initialProducts={collection.products}
           initialPageInfo={collection.productsPageInfo}
         />

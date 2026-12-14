@@ -5,15 +5,15 @@ export const commerceKeys = {
   products: () => [...commerceKeys.all, "products"] as const,
   productList: (input: { first?: number; after?: string; query?: string } = {}) =>
     [...commerceKeys.products(), input] as const,
-  product: (handle: string) => [...commerceKeys.products(), "detail", handle] as const,
-  productDetail: (handle: string) => [...commerceKeys.products(), "rich-detail", handle] as const,
-  productMedia: (handle: string) => [...commerceKeys.products(), "media", handle] as const,
-  productVariant: (handle: string, selectedOptions: Array<{ name: string; value: string }>) =>
-    [...commerceKeys.products(), "variant", handle, selectedOptions] as const,
+  product: (handle: string, countryCode?: string) => [...commerceKeys.products(), "detail", handle, countryCode] as const,
+  productDetail: (handle: string, countryCode?: string) => [...commerceKeys.products(), "rich-detail", handle, countryCode] as const,
+  productMedia: (handle: string, countryCode?: string) => [...commerceKeys.products(), "media", handle, countryCode] as const,
+  productVariant: (handle: string, selectedOptions: Array<{ name: string; value: string }>, countryCode?: string) =>
+    [...commerceKeys.products(), "variant", handle, countryCode, selectedOptions] as const,
   collections: () => [...commerceKeys.all, "collections"] as const,
   collectionList: (input: { first?: number; after?: string } = {}) => [...commerceKeys.collections(), input] as const,
-  collection: (handle: string, first?: number, after?: string) => [...commerceKeys.collections(), "detail", handle, first, after] as const,
-  search: (term: string) => [...commerceKeys.all, "search", term] as const,
+  collection: (handle: string, first?: number, after?: string, countryCode?: string) => [...commerceKeys.collections(), "detail", handle, first, after, countryCode] as const,
+  search: (term: string, countryCode?: string) => [...commerceKeys.all, "search", term, countryCode] as const,
   cart: (id: string) => [...commerceKeys.all, "cart", id] as const,
   cartMutations: () => [...commerceKeys.all, "cart", "mutations"] as const,
   createCart: () => [...commerceKeys.cartMutations(), "create"] as const,
