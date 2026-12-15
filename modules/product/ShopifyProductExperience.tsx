@@ -8,6 +8,7 @@ import type { CommerceProductDetail, CommerceProductVariant, Money } from "@/mod
 import { ProductPurchasePanel } from "@/modules/product/ui/ProductPurchasePanel";
 import { ShopifyProductMediaGallery } from "@/modules/product/ui/ShopifyProductMediaGallery";
 import { useProductPurchase } from "@/modules/product/hooks/use-product-purchase";
+import { hasOnlyShopifyDefaultVariant } from "@/modules/product/lib/default-variant";
 
 function formatPrice(money: Money) {
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: money.currencyCode }).format(Number(money.amount));
@@ -110,6 +111,7 @@ export function ShopifyProductExperience({ product, countryCode }: { product: Co
   const minPrice = product.priceRange.minVariantPrice;
   const maxPrice = product.priceRange.maxVariantPrice;
   const priceIsRange = minPrice.amount !== maxPrice.amount || minPrice.currencyCode !== maxPrice.currencyCode;
+  const hasOnlyDefaultVariant = hasOnlyShopifyDefaultVariant(product.options);
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 px-4 py-5 sm:px-8 sm:py-9 lg:grid-cols-[1.05fr_.95fr] lg:gap-12">
@@ -135,7 +137,7 @@ export function ShopifyProductExperience({ product, countryCode }: { product: Co
               <p className="text-2xl font-black text-slate-500 sm:text-3xl">Unavailable</p>
             )}
           </div>
-          {selectedVariant && (
+          {selectedVariant && !hasOnlyDefaultVariant && (
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
               <span className={selectedVariant.availableForSale ? "font-semibold text-emerald-700" : "font-semibold text-slate-500"}>
                 {selectedVariant.availableForSale ? "Available" : "Currently unavailable"}
@@ -145,7 +147,7 @@ export function ShopifyProductExperience({ product, countryCode }: { product: Co
           )}
         </div>
 
-        {product.options.length > 0 && (
+        {product.options.length > 0 && !hasOnlyDefaultVariant && (
           <div className="mt-6 grid gap-5">
             {product.options.map((option) => (
               <ProductOptionPicker

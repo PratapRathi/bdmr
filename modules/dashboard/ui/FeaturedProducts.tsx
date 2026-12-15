@@ -18,7 +18,7 @@ export function FeaturedProducts({ products }: { products: CommerceCollectionPro
         <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Best of BDMR</h2>
       </div>
       <Carousel aria-label="Featured BDMR products" className="relative" opts={{ align: "start", containScroll: "trimSnaps" }}>
-        <CarouselContent className="ml-0">
+        <CarouselContent className="ml-0 py-2">
           {products.map((product) => (
             <CarouselItem className="basis-[46%] pl-2 sm:basis-[31%] md:basis-[28%] lg:basis-[23%] 2xl:basis-[22%]" key={product.id}>
               <ShopifyProductCard product={product} featured />

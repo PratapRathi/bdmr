@@ -18,7 +18,7 @@ export function ShopifyProductCard({ product, featured = false }: { product: Com
       className="group block h-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2"
     >
       <Card size="sm" className="h-full gap-0 overflow-hidden rounded-2xl bg-white py-0 shadow-sm transition group-hover:-translate-y-0.5 group-hover:shadow-md">
-        <div className="relative aspect-square bg-gradient-to-b from-slate-50 to-white">
+        <div className={`relative ${featured ? "aspect-[5/4]" : "aspect-square"} bg-gradient-to-b from-slate-50 to-white`}>
           {featured && (
             <span className="absolute left-3 top-3 z-10 rounded-full bg-amber-400 px-3 py-1 text-[10px] font-bold text-amber-950">
               Featured
