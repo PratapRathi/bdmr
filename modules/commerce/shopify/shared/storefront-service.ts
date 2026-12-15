@@ -60,6 +60,7 @@ function productDetail(raw: RawProductDetail): CommerceProductDetail {
 }
 
 export class CartMutationError extends Error {}
+export class CartExpiredError extends CartMutationError {}
 
 export function createStorefrontCommerceService(graphql: GraphQLExecutor) {
   async function completeCart(raw: RawCart, warnings: CartWarning[] = []): Promise<CommerceCart> {
@@ -70,7 +71,7 @@ export function createStorefrontCommerceService(graphql: GraphQLExecutor) {
     let page = raw.lines.pageInfo;
     while (page.hasNextPage && page.endCursor) {
       const data = await graphql<{ cart: { lines: EdgeConnection<RawCartLine> } | null }>(CART_MORE_LINES, { id: raw.id, after: page.endCursor });
-      if (!data.cart) throw new CartMutationError("Your cart has expired. Please refresh it.");
+      if (!data.cart) throw new CartExpiredError("Shopify cart is no longer available.");
       lines.push(...data.cart.lines.nodes.map(({ sellingPlanAllocation, ...line }) => ({
         ...line,
         sellingPlanId: sellingPlanAllocation?.sellingPlan.id ?? null,
@@ -143,7 +144,13 @@ export function createStorefrontCommerceService(graphql: GraphQLExecutor) {
     },
     async getCart(id: string) {
       const data = await graphql<{ cart: RawCart | null }>(CART_QUERY, { id });
-      return data.cart ? completeCart(data.cart) : null;
+      if (!data.cart) return null;
+      try {
+        return await completeCart(data.cart);
+      } catch (error) {
+        if (error instanceof CartExpiredError) return null;
+        throw error;
+      }
     },
     createCart(variantId: string, quantity: number) {
       return mutate(CART_CREATE, "cartCreate", { input: { lines: [{ merchandiseId: variantId, quantity }] } });

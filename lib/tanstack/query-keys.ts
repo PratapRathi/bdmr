@@ -23,5 +23,6 @@ export const commerceKeys = {
   customer: () => [...commerceKeys.all, "customer"] as const,
   profile: () => [...commerceKeys.customer(), "profile"] as const,
   orders: (after?: string) => [...commerceKeys.customer(), "orders", after] as const,
+  orderHistory: (customerId: string) => [...commerceKeys.customer(), "orders", "history", customerId] as const,
   addresses: (after?: string) => [...commerceKeys.customer(), "addresses", after] as const,
 };

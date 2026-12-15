@@ -165,11 +165,57 @@ export type CustomerProfileUpdateInput = {
 export type CustomerProfileFieldError = { field: string[] | null; message: string; code?: string };
 export type CustomerOrder = {
   id: string;
+  name: string;
   number: number;
   processedAt: string;
   financialStatus: string | null;
   fulfillmentStatus: string | null;
   totalPrice: Money;
+};
+export type CustomerOrderLineItem = {
+  id: string;
+  name: string;
+  variantTitle: string | null;
+  variantOptions: Array<{ name: string; value: string }> | null;
+  quantity: number;
+  sku: string | null;
+  image: { url: string; altText: string | null } | null;
+  price: Money | null;
+  totalPrice: Money | null;
+  totalDiscount: Money;
+};
+export type CustomerOrderAddress = {
+  firstName: string | null;
+  lastName: string | null;
+  company: string | null;
+  address1: string | null;
+  address2: string | null;
+  city: string | null;
+  zoneCode: string | null;
+  province: string | null;
+  countryCode: string | null;
+  country: string | null;
+  zip: string | null;
+};
+export type CustomerOrderFulfillment = {
+  id: string;
+  createdAt: string;
+  status: string | null;
+  latestShipmentStatus: string | null;
+  estimatedDeliveryAt: string | null;
+  trackingInformation: Array<{ company: string | null; number: string | null; url: string | null }>;
+};
+export type CustomerOrderDetail = CustomerOrder & {
+  confirmationNumber: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  subtotal: Money | null;
+  totalShipping: Money | null;
+  totalTax: Money | null;
+  totalRefunded: Money;
+  shippingAddress: CustomerOrderAddress | null;
+  lineItems: CustomerOrderLineItem[];
+  fulfillments: CustomerOrderFulfillment[];
 };
 export type Connection<T> = { nodes: T[]; pageInfo: PageInfo };
 export type CommerceRecordReference = { productId?: string; variantId?: string; categoryId?: string };

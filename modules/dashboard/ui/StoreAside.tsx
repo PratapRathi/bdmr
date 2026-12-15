@@ -35,7 +35,7 @@ export function StoreAside() {
             placeholder="Enter your email address"
             type="email"
           />
-          <Button className="h-10 rounded-none bg-red-600 px-4 text-xs font-bold text-white hover:bg-red-700">
+          <Button className="h-10 rounded-[10px] bg-red-600 px-4 text-xs font-bold text-white hover:bg-red-700">
             Subscribe
           </Button>
         </div>

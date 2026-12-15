@@ -85,10 +85,35 @@ test("unavailable variants are rejected before a cart is created or changed", as
   assert.equal(f.calls.some(([name]) => name === "create" || name === "add"), false);
 });
 
-test("expired guest carts recover on the next add, but network errors preserve the saved cart", async () => {
+test("expired guest carts recover silently and later adds use a fresh cart", async () => {
   const f = fixture(); f.options.guestId = "expired";
+  const recovered = await runCartSession({ action: "load" }, f.options);
+  assert.equal(recovered.cart, null);
+  assert.deepEqual(recovered.notices, []);
+  assert.equal(f.cookie, null);
   const result = await runCartSession({ action: "add", variantId: "v1", quantity: 1 }, f.options);
-  assert.equal(result.cart.totalQuantity, 1); assert.match(result.notices[0], /expired/);
+  assert.equal(result.cart.totalQuantity, 1);
+  assert.deepEqual(result.notices, []);
+});
+
+test("expired account carts are replaced by an empty saved cart without a notice", async () => {
+  const f = fixture([], "expired-account");
+  const result = await runCartSession({ action: "load" }, { ...f.options, customer: f.customer });
+  assert.equal(result.owner, "customer");
+  assert.equal(result.cart.totalQuantity, 0);
+  assert.deepEqual(result.notices, []);
+  assert.notEqual(f.record.cartId, "expired-account");
+  assert.equal(f.calls.filter(([name]) => name === "create").length, 1);
+  const reloaded = await runCartSession({ action: "load" }, { ...f.options, customer: f.customer });
+  assert.equal(reloaded.cart.totalQuantity, 0);
+  assert.equal(f.calls.filter(([name]) => name === "create").length, 1);
+});
+
+test("network errors preserve the saved cart reference", async () => {
+  const f = fixture([cart("saved", [line("saved-line")])]);
+  f.options.guestId = "saved";
+  f.options.saveGuest("saved");
+  await runCartSession({ action: "load" }, f.options);
   const previousCookie = f.cookie;
   f.storefront.getCart = async () => { throw new Error("Network down"); };
   await assert.rejects(runCartSession({ action: "load" }, f.options), /Network/);

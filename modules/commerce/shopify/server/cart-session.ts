@@ -174,7 +174,6 @@ async function mergeGuestCart(
 /** Cart IDs and buyer credentials never leave this server-side boundary. */
 export async function runCartSession(input: CartAction, options: SessionOptions): Promise<CartSnapshot> {
   const { storefront, customer, guestBuyer, saveGuest } = options;
-  const notices: string[] = [];
   const mutationWarnings: CommerceCart["warnings"] = [];
   const keepWarnings = (next: CommerceCart) => {
     mutationWarnings.push(...next.warnings);
@@ -191,7 +190,6 @@ export async function runCartSession(input: CartAction, options: SessionOptions)
   let guest = options.guestId ? await storefront.getCart(options.guestId) : null;
   if (options.guestId && !guest) {
     saveGuest(null);
-    notices.push("Your previous cart has expired or was checked out. Start a new cart to continue shopping.");
   }
   // Legacy local-storage carts are accepted only if they are still anonymous.
   if (!guest && input.action === "load" && input.legacyCartId) {
@@ -219,7 +217,6 @@ export async function runCartSession(input: CartAction, options: SessionOptions)
       ]);
       cart = accountCart;
       if (!cart) {
-        if (record.cartId) notices.push("Your saved cart has expired or was checked out. A new account cart is ready.");
         // Copy guest lines into an account-only cart. A stale guest cookie must never
         // become a capability for a customer cart, even after a lost response/logout.
         cart = await storefront.createEmptyCart(customer.buyer);
@@ -286,7 +283,7 @@ export async function runCartSession(input: CartAction, options: SessionOptions)
   return {
     owner: customer ? "customer" : "guest",
     cart: cart ? { totalQuantity: cart.totalQuantity, cost: cart.cost, lines: cart.lines.map((line) => ({ ...line, attributes: publicAttributes(line.attributes) })), warnings: [...new Map([...mutationWarnings, ...cart.warnings].map((warning) => [`${warning.code}:${warning.target ?? ""}:${warning.message}`, warning])).values()] } : null,
-    notices: [...new Set(notices)],
+    notices: [],
     ...(checkoutUrl ? { checkoutUrl } : {}),
   };
 }

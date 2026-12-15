@@ -59,7 +59,7 @@ Product cards and cart lines link with Shopify product handles. Shopify rich des
 ## Supported operations
 
 - Storefront: product list/detail, handle-based rich product details, option-based variant resolution, cursor-paginated product media and collection products, collections, search, cart create/read/add/update/remove, and Shopify checkout URL. Server Components use the Storefront client for initial product and collection pages; browser Storefront operations use the same client for variant resolution and subsequent collection/media pages.
-- Customer Account: customer cart metafield read/write with compare-and-set, signed-in profile read/update, default address create/update, paginated orders, and paginated addresses. The Headless channel must grant `customer_read_customers` and `customer_write_customers`; `customer-account-api:full` enables API calls but does not grant these data permissions by itself.
+- Customer Account: customer cart metafield read/write with compare-and-set, signed-in profile read/update, default address create/update, paginated order history, full order details, and paginated addresses. The Headless channel must grant `customer_read_customers`, `customer_write_customers`, and `customer_read_orders` for the corresponding data. `customer-account-api:full` enables API calls but does not grant these data permissions by itself. Order data also falls under Shopify's protected customer data requirements. See [Customer Account API access scopes](https://shopify.dev/docs/api/usage/access-scopes).
 - Failures: GraphQL messages and tokens are not exposed to browsers; requests validate cursor/page sizes and cart mutation inputs, and return safe route errors.
 
 ## References

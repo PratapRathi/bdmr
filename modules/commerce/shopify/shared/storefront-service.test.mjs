@@ -100,6 +100,26 @@ test("cart line unit prices preserve Shopify's decimal amount and currency", asy
   assert.deepEqual(cart.lines[0].merchandise.price, variantPrice);
 });
 
+test("expired cart during line pagination is treated as a missing cart for recovery", async () => {
+  const service = storefrontService.createStorefrontCommerceService(async (document) => {
+    if (document === operations.CART_QUERY) {
+      return { cart: { id: "gid://shopify/Cart/expired", lines: { nodes: [], pageInfo: { hasNextPage: true, endCursor: "next" } } } };
+    }
+    if (document === operations.CART_MORE_LINES) return { cart: null };
+    throw new Error("Unexpected cart operation");
+  });
+
+  assert.equal(await service.getCart("gid://shopify/Cart/expired"), null);
+});
+
+test("cart read network errors are not converted into expiration", async () => {
+  const service = storefrontService.createStorefrontCommerceService(async () => {
+    throw new Error("Network unavailable");
+  });
+
+  await assert.rejects(service.getCart("gid://shopify/Cart/saved"), /Network unavailable/);
+});
+
 test("product operations parse with a country context", () => {
   for (const operation of [operations.PRODUCTS_QUERY, operations.PRODUCT_QUERY, operations.PRODUCT_DETAIL_QUERY, operations.PRODUCT_VARIANT_QUERY, operations.PRODUCT_VARIANT_AVAILABILITY_QUERY, operations.COLLECTION_QUERY]) {
     assert.match(print(operation), /@inContext\(country: \$countryCode\)/);

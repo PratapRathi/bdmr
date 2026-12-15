@@ -36,7 +36,9 @@ The `/account` Server Component requires a valid Better Auth Shopify customer se
 
 The profile form updates the customer's first and last names and their default delivery address through the protected same-origin commerce API. Address updates preserve Shopify's address ID, and customers without a default address get one created as default. The country is selected from ISO 3166-1 alpha-2 countries and is saved to Shopify as its two-letter code; India (`IN`) is selected when the customer has no country saved. Email is displayed read-only because the Customer Account API does not expose an email update mutation. Edits are not stored in local storage.
 
-The Shopify Headless channel must grant `customer_read_customers` and `customer_write_customers` for profile reads and updates.
+The `/account/orders` page lists the signed-in customer's latest Shopify orders and loads older orders by cursor. Each order has a detail page at `/account/orders/[id]` with purchased items, pricing, saved shipping address, payment and fulfillment status, and carrier tracking details when Shopify provides them. Shopify order IDs are encoded into route-safe segments and decoded and validated on the server. The Customer Account API returns an order only when the signed-in customer can access it. The profile page and account menu link to order history.
+
+The Shopify Headless channel must grant `customer_read_customers` and `customer_write_customers` for profile reads and updates, plus `customer_read_orders` for order history and detail queries. Shopify's protected customer data requirements also apply to order and address details. The order pages are read-only.
 
 ## Presentation and wiring
 

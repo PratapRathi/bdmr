@@ -38,7 +38,7 @@ export async function StoreHeader({
                       <section key={category.title}>
                         <NavigationMenuLink
                           render={<Link href={`/shop/${category.url}`} />}
-                          className="font-bold hover:text-red-600"
+                          className="block p-0 font-bold hover:bg-transparent hover:text-red-600 focus:bg-transparent"
                         >
                           {category.title}
                         </NavigationMenuLink>

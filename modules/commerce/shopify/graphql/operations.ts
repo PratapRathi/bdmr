@@ -169,8 +169,38 @@ export const CUSTOMER_ADDRESS_CREATE_MUTATION =
   }
 }`);
 export const CUSTOMER_ORDERS_QUERY = parse(
-  `query CustomerOrders($first: Int!, $after: String) { customer { orders(first: $first, after: $after, sortKey: PROCESSED_AT, reverse: true) { nodes { id number processedAt financialStatus fulfillmentStatus totalPrice { amount currencyCode } } pageInfo { hasNextPage endCursor } } } }`,
+  `query CustomerOrders($first: Int!, $after: String) { customer { orders(first: $first, after: $after, sortKey: PROCESSED_AT, reverse: true) { nodes { id name number processedAt financialStatus fulfillmentStatus totalPrice { amount currencyCode } } pageInfo { hasNextPage endCursor } } } }`,
 );
+const CUSTOMER_ORDER_LINE_ITEM_FIELDS = `nodes {
+  id name variantTitle variantOptions { name value } quantity sku
+  image { url altText }
+  price { amount currencyCode }
+  totalPrice { amount currencyCode }
+  totalDiscount { amount currencyCode }
+} pageInfo { hasNextPage endCursor }`;
+const CUSTOMER_ORDER_FULFILLMENT_FIELDS = `nodes {
+  id createdAt status latestShipmentStatus estimatedDeliveryAt
+  trackingInformation { company number url }
+} pageInfo { hasNextPage endCursor }`;
+export const CUSTOMER_ORDER_QUERY = parse(`query CustomerOrder($id: ID!, $first: Int!) {
+  order(id: $id) {
+    id name number processedAt financialStatus fulfillmentStatus totalPrice { amount currencyCode }
+    confirmationNumber cancelledAt cancelReason
+    subtotal { amount currencyCode }
+    totalShipping { amount currencyCode }
+    totalTax { amount currencyCode }
+    totalRefunded { amount currencyCode }
+    shippingAddress { firstName lastName company address1 address2 city zoneCode province countryCode country zip }
+    lineItems(first: $first) { ${CUSTOMER_ORDER_LINE_ITEM_FIELDS} }
+    fulfillments(first: $first) { ${CUSTOMER_ORDER_FULFILLMENT_FIELDS} }
+  }
+}`);
+export const CUSTOMER_ORDER_MORE_LINE_ITEMS_QUERY = parse(`query CustomerOrderMoreLineItems($id: ID!, $first: Int!, $after: String!) {
+  order(id: $id) { lineItems(first: $first, after: $after) { ${CUSTOMER_ORDER_LINE_ITEM_FIELDS} } }
+}`);
+export const CUSTOMER_ORDER_MORE_FULFILLMENTS_QUERY = parse(`query CustomerOrderMoreFulfillments($id: ID!, $first: Int!, $after: String!) {
+  order(id: $id) { fulfillments(first: $first, after: $after) { ${CUSTOMER_ORDER_FULFILLMENT_FIELDS} } }
+}`);
 export const CUSTOMER_ADDRESSES_QUERY = parse(
   `query CustomerAddresses($first: Int!, $after: String) { customer { addresses(first: $first, after: $after) { nodes { id firstName lastName address1 address2 city zoneCode province countryCode country zip phoneNumber } pageInfo { hasNextPage endCursor } } } }`,
 );

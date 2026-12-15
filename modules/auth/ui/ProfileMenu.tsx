@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
-import { LogIn, LogOut, UserRound } from "lucide-react";
+import { ClipboardList, LogIn, LogOut, UserRound } from "lucide-react";
 
 type ProfileMenuProps = {
   isPending: boolean;
@@ -18,6 +18,31 @@ type ProfileMenuProps = {
 
 export function ProfileMenu({ isPending, isSessionUnknown, isSignedIn, name, email, error, onLogin, onLogout, onRetrySession }: ProfileMenuProps) {
   const menuRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) return;
+
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (menu.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !menu.open) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, []);
+
+  const closeMenu = () => {
+    if (menuRef.current) menuRef.current.open = false;
+  };
 
   return (
     <details className="group/profile relative" ref={menuRef}>
@@ -52,6 +77,13 @@ export function ProfileMenu({ isPending, isSessionUnknown, isSignedIn, name, ema
             >
               <UserRound size={16} /> View profile
             </Link>
+            <Link
+              className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold hover:bg-slate-100"
+              href="/account/orders"
+              onClick={() => menuRef.current?.removeAttribute("open")}
+            >
+              <ClipboardList size={16} /> Order history
+            </Link>
             <button
               className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-600 hover:bg-red-50"
               onClick={async () => {
@@ -68,7 +100,10 @@ export function ProfileMenu({ isPending, isSessionUnknown, isSignedIn, name, ema
             <p className="px-3 pb-2 pt-1 text-sm text-slate-600">Sign in to manage your BDMR account.</p>
             <button
               className="flex w-full items-center gap-2 rounded-lg bg-red-600 px-3 py-2.5 text-sm font-bold text-white hover:bg-red-700"
-              onClick={onLogin}
+              onClick={() => {
+                closeMenu();
+                onLogin();
+              }}
               type="button"
             >
               <LogIn size={16} /> Login
