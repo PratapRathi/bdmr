@@ -120,6 +120,21 @@ test("cart read network errors are not converted into expiration", async () => {
   await assert.rejects(service.getCart("gid://shopify/Cart/saved"), /Network unavailable/);
 });
 
+test("Shopify product search passes the shopper country and returns a connection", async () => {
+  let request;
+  const product = { id: "gid://shopify/Product/1", handle: "black-kaiser", title: "BDMR Black Kaiser", tags: [], featuredImage: null, priceRange: { minVariantPrice: { amount: "1000", currencyCode: "INR" }, maxVariantPrice: { amount: "1200", currencyCode: "INR" } }, images: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } }, variants: { nodes: [] } };
+  const service = storefrontService.createStorefrontCommerceService(async (document, variables) => {
+    request = { document, variables };
+    return { products: { nodes: [product], pageInfo: { hasNextPage: false, endCursor: null } } };
+  });
+
+  const result = await service.searchProducts("Black Kaiser", 5, "IN");
+  assert.equal(print(request.document), print(operations.PRODUCTS_QUERY));
+  assert.deepEqual(request.variables, { first: 5, query: "Black Kaiser", countryCode: "IN" });
+  assert.equal(result.nodes[0].handle, "black-kaiser");
+  assert.equal(result.pageInfo.hasNextPage, false);
+});
+
 test("product operations parse with a country context", () => {
   for (const operation of [operations.PRODUCTS_QUERY, operations.PRODUCT_QUERY, operations.PRODUCT_DETAIL_QUERY, operations.PRODUCT_VARIANT_QUERY, operations.PRODUCT_VARIANT_AVAILABILITY_QUERY, operations.COLLECTION_QUERY]) {
     assert.match(print(operation), /@inContext\(country: \$countryCode\)/);

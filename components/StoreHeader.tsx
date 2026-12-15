@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Menu, Search } from "lucide-react";
+import { Menu } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { CartHeaderFeature } from "@/modules/cart/CartHeaderFeature";
 import { ProfileMenuFeature } from "@/modules/auth/ProfileMenuFeature";
-import { Input } from "@/components/ui/input";
+import { HeaderProductSearch } from "@/modules/search/HeaderProductSearch";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -90,21 +90,8 @@ export async function StoreHeader({
             </NavigationMenuList>
           </NavigationMenu>
         </nav>
-        <label className="hidden h-10 min-w-40 max-w-64 flex-1 items-center gap-2 rounded-full bg-[#172633] px-4 text-white/50 md:flex lg:max-w-60">
-          <Search size={15} />
-          <Input
-            aria-label="Search products"
-            className="h-10 border-0 bg-transparent px-0 text-xs text-white placeholder:text-white/50 focus-visible:ring-0"
-            placeholder="Search for bats, kits, gear..."
-          />
-        </label>
         <div className="flex items-center gap-1 sm:gap-3">
-          <button
-            aria-label="Search"
-            className="inline-flex size-10 items-center justify-center rounded-full hover:bg-white/10 md:hidden"
-          >
-            <Search />
-          </button>
+          <HeaderProductSearch />
           <ProfileMenuFeature />
           <CartHeaderFeature />
         </div>

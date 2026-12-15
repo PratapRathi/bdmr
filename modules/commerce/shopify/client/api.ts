@@ -2,6 +2,7 @@ import type {
   Connection,
   CartAction,
   CartSnapshot,
+  CommerceProduct,
   CustomerAddress,
   CustomerOrder,
   CustomerProfile,
@@ -21,6 +22,21 @@ async function requestCustomer<T>(path: string): Promise<T> {
     throw new Error(body?.error ?? "Customer request could not be completed");
   }
   return response.json() as Promise<T>;
+}
+
+async function requestSearchSuggestions(query: string, first = 5, signal?: AbortSignal): Promise<Connection<CommerceProduct>> {
+  const params = new URLSearchParams({ q: query, first: String(first) });
+  const response = await fetch(`/api/commerce/search?${params.toString()}`, {
+    headers: { Accept: "application/json" },
+    credentials: "same-origin",
+    cache: "no-store",
+    signal,
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(body?.error ?? "Product suggestions could not be loaded");
+  }
+  return response.json() as Promise<Connection<CommerceProduct>>;
 }
 
 async function updateCustomerProfile(input: CustomerProfileUpdateInput): Promise<{
@@ -50,6 +66,7 @@ export const commerceApi = {
   listCollections: storefrontService.listCollections,
   getCollection: storefrontService.getCollection,
   searchProducts: storefrontService.searchProducts,
+  searchSuggestions: requestSearchSuggestions,
   cart: requestCart,
   customerProfile: () => requestCustomer<CustomerProfile>("profile"),
   updateCustomerProfile,
