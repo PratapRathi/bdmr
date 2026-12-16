@@ -5,6 +5,7 @@ import { getShopperCountryCode } from "@/modules/commerce/shopify/server/shopper
 import { CategorySection } from "@/modules/dashboard/ui/CategorySection";
 import { FeaturedProducts } from "@/modules/dashboard/ui/FeaturedProducts";
 import { HeroBanner } from "@/modules/dashboard/ui/HeroBanner";
+import { RatingReviewsSection } from "@/modules/dashboard/ui/RatingReviewsSection";
 import { StoreAside } from "@/modules/dashboard/ui/StoreAside";
 
 export async function LandingPage() {
@@ -21,6 +22,7 @@ export async function LandingPage() {
           <HeroBanner />
           {mainMenu && <CategorySection mainMenu={mainMenu} />}
           <FeaturedProducts products={featuredCollection?.products ?? []} />
+          <RatingReviewsSection />
           <div className="grid grid-cols-2 gap-px border-t bg-slate-200 px-4 py-4 text-center text-[10px] font-medium text-slate-700 sm:grid-cols-4 sm:px-8 sm:text-xs">
             <p className="py-2">◇ &nbsp; Premium Craftsmanship</p>
             <p className="py-2">♧ &nbsp; Made in India</p>

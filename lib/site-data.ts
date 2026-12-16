@@ -273,6 +273,32 @@ export const storeBenefits = [
   { title: "Easy Returns", icon: "return" },
 ];
 
+export const storeRatingAndReviews = {
+  rating: 4.4,
+  reviewCount: 256,
+  ratingBreakdown: [
+    { stars: 5, percentage: 65 },
+    { stars: 4, percentage: 17 },
+    { stars: 3, percentage: 8 },
+    { stars: 2, percentage: 1 },
+    { stars: 1, percentage: 9 },
+  ],
+  reviews: [
+    {
+      quote: "Good response and given excellent explanation for my requirements",
+      reviewer: "Prabakaran",
+      product: "BDM Cricket Ball",
+    },
+    {
+      quote: "Amazing products and great customer experiences. Loved thoroughly.",
+      reviewer: "MAK Infratech",
+      product: "BDM Cricket Bat",
+    },
+  ],
+  sourceUrl: "https://www.bdmcricket.net/testimonial.html",
+  snapshotDate: "2026-12-16",
+};
+
 export const companyDetails = {
   name: "BDMR Cricket Solutions",
   established: "1925",

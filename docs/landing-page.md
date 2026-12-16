@@ -1,6 +1,6 @@
 # Landing page
 
-The homepage follows the supplied BDMR desktop and mobile references: dark navy header and photo-led hero, red calls to action, a white product surface, category tiles, featured products and a shared footer. The mobile layout stacks sections vertically and keeps the bottom navigation visible.
+The homepage follows the supplied BDMR desktop and mobile references: dark navy header and photo-led hero, red calls to action, a white product surface, category tiles, featured products, customer ratings and reviews, and a shared footer. The mobile layout stacks sections vertically and keeps the bottom navigation visible.
 
 ## Sections and data
 
@@ -10,8 +10,11 @@ The homepage follows the supplied BDMR desktop and mobile references: dark navy 
 | Hero | Auto-advancing, looping Shadcn Carousel with arrows, selectable slide indicators and three campaign images; pauses for reduced-motion preference | Campaign copy and image paths in lib/site-data.ts; source assets in public/carousel |
 | Categories and subcategories | Horizontal Shadcn Carousel with always-visible chevrons; View All opens a responsive grid of category tiles | lib/site-data.ts; SVGs in public/placeholders/categories |
 | Featured products | Horizontal Shadcn Carousel with chevrons and the same Shopify product cards used on `/shop`, with a yellow Featured badge | Shopify collection handle `featured`; collection product image, title, tags and price |
+| Ratings and reviews | Static rating summary, five-star distribution bars and two customer review cards, placed after featured products | BDMR testimonial page on IndiaMART; snapshot in `storeRatingAndReviews` in lib/site-data.ts |
 | Benefits and supporting content | Benefit strip, brand legacy and newsletter panels | Current presentation copy |
 | Footer | Shared across all public pages | Company and category data in lib/site-data.ts |
+
+The ratings section shows a 4.4/5 average from 256 users, the published star distribution and two short written reviews. The displayed snapshot was recorded on 2026-12-16 and is maintained manually in `lib/site-data.ts`; the “Read all reviews” link opens the [BDMR testimonial page](https://www.bdmcricket.net/testimonial.html). The source also publishes Response, Quality and Delivery satisfaction percentages, which are not shown in the landing-page section.
 
 The desktop Shop panel opens on hover or keyboard focus and uses Shadcn Navigation Menu positioning to stay within the viewport. Its content panel is capped at 760px on laptop-sized screens. On mobile, the menu button opens a scrollable list of categories and subcategories, plus About Us, Contact Us and Blog links. The profile icon opens a compact menu; it offers Shopify login when signed out and profile/logout actions for an active Better Auth session.
 

@@ -1,5 +1,9 @@
 # BDMR Project Memory
 
+## Codex planning workspace
+
+- Default My Plans Space ID: `page_space_a9567fbf78448191bf9fd4084069e9da`.
+
 ## Current phase
 
 Responsive storefront frontend with landing, About, Contact, Shopify-backed category and product detail routes, Shopify cart, protected customer profile and cricket journal. Shopify is the fixed commerce engine; public Storefront and protected Customer Account boundaries are established.
@@ -178,3 +182,4 @@ Responsive storefront frontend with landing, About, Contact, Shopify-backed cate
 - 2026-12-15: Verification for header product search: 44 commerce/cart/order/country regressions pass; ESLint, TypeScript, webpack production build, and `git diff --check` pass. Browser checks confirmed desktop suggestions, click/Enter navigation, full-screen mobile dialog sizing, input focus, Escape focus return, and mobile keyboard navigation. The production build logged Better Auth Shopify discovery fetch failures because network access was unavailable in this environment, but completed successfully.
 - 2026-12-15: Adjusted the mobile product suggestions to overlay directly below the search field. The dialog uses CSS grid, so the positioned search wrapper needed `align-self: start` to avoid stretching to the viewport height. Browser verification confirmed an 8px dropdown gap below the input. ESLint, TypeScript, and `git diff --check` pass.
 - 2026-12-15: Product detail pages now hide Shopify's synthetic single `Title / Default Title` option picker, SKU and variant status while retaining price and purchase availability messaging. Meaningful variant options keep their existing selectors and metadata. Featured product cards use a 5:4 image frame, while standard cards remain square; 8px vertical carousel-track padding protects their outlines and hover/focus effects from clipping. Added default-variant shape tests and updated product/landing documentation. ESLint, TypeScript, 46 targeted cart/order/country/search/product tests, webpack production build and `git diff --check` pass. The default Turbopack build could not complete because the CSS worker was denied permission to bind a local port. The webpack preview served an empty Tailwind utilities layer, so browser dimensions could not reliably verify the visual sizing in this environment.
+- 2026-12-16: Added a responsive ratings and reviews section after featured products on the landing page. Its static 4.4/5 rating, 256-review count, published star distribution and two attributed review excerpts are stored in `lib/site-data.ts`, with a link to the source testimonial page. Updated landing-page documentation.
